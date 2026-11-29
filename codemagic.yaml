@@ -23,3 +23,39 @@ workflows:
           cp app/build/outputs/apk/debug/app-debug.apk "$CM_BUILD_DIR/SKYWAY-BALL.apk"
     artifacts:
       - SKYWAY-BALL.apk
+
+  # iPhone build. Needs an Apple Developer account ($99/year) and an App Store Connect
+  # API key added in Codemagic: Teams > Integrations > Developer Portal. Name that key
+  # "SkywayBallKey" (or change the name below). The build is uploaded to TestFlight.
+  ios-testflight:
+    name: SKYWAY BALL - iPhone (TestFlight)
+    max_build_duration: 45
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: SkywayBallKey
+    environment:
+      node: 20
+      xcode: latest
+      cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.ahmedhamdy.skywayball
+    scripts:
+      - name: Install dependencies
+        script: npm ci
+      - name: Build game files (www/)
+        script: npm run build
+      - name: Copy game into the iPhone project
+        script: npx cap sync ios
+      - name: Install CocoaPods
+        script: cd ios/App && pod install
+      - name: Set up code signing
+        script: xcode-project use-profiles
+      - name: Build IPA
+        script: xcode-project build-ipa --workspace ios/App/App.xcworkspace --scheme App
+    artifacts:
+      - build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true

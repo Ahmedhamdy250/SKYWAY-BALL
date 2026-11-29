@@ -9,4 +9,5 @@ if (!html.includes(CDN)) throw new Error('Three.js CDN script tag not found in i
 mkdirSync('www', { recursive: true });
 writeFileSync('www/index.html', html.replace(CDN, 'three.min.js'));
 copyFileSync('node_modules/three/build/three.min.js', 'www/three.min.js');
-console.log('Built www/ (index.html + three.min.js)');
+copyFileSync('i18n.js', 'www/i18n.js');
+console.log('Built www/ (index.html, i18n.js, three.min.js)');

@@ -199,6 +199,13 @@ img.swatch{background:none;box-shadow:none}
 .item small.perk{color:var(--mint-deep);font-weight:700}
 :root[data-ui="dark"] .item small.perk{color:var(--mint)}
 .offline{z-index:25}
+.menu-grid .wide-btn{grid-column:1/-1;position:relative}
+.dot{position:absolute;top:-6px;inset-inline-end:-6px;width:20px;height:20px;border-radius:50%;background:#ff3b30;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.wheel-box{position:relative;width:min(300px,78vw);aspect-ratio:1;margin:4px auto 0}
+.wheel-box canvas{width:100%;height:100%;display:block;border-radius:50%;transition:transform 4.2s cubic-bezier(.15,.75,.15,1);box-shadow:0 8px 0 rgba(20,32,74,.2)}
+.wheel-pin{position:absolute;left:50%;top:-14px;transform:translateX(-50%);width:0;height:0;border-left:16px solid transparent;border-right:16px solid transparent;border-top:30px solid var(--coral);filter:drop-shadow(0 3px 0 var(--coral-deep));z-index:2}
+.wheel-hub{position:absolute;left:50%;top:50%;width:18%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff3b0,#ffc531 60%,#c98a00);box-shadow:0 0 0 4px #14204a}
+.wheel-result{min-height:1.6em;font-weight:800;font-size:1.25rem}
 .vig{position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;transition:opacity .4s}
 .vig.on{opacity:1}
 #vigFire{background:radial-gradient(ellipse at 50% 55%,transparent 45%,rgba(255,110,20,.5) 85%,rgba(255,60,0,.72))}
@@ -221,7 +228,7 @@ img.swatch{background:none;box-shadow:none}
 .sw.rain{background:radial-gradient(circle at 50% 70%,#ffc531 30%,transparent 32%),radial-gradient(circle at 35% 35%,#fff 32%,transparent 34%),radial-gradient(circle at 65% 35%,#fff 32%,transparent 34%);border-radius:0}
 .sw.fire{background:radial-gradient(circle at 50% 60%,#ffc531,#ff5a1f 60%,transparent 62%)}
 @media (max-width:380px){.menu-grid .btn:nth-child(-n+2){font-size:1.15rem}.tabs button{font-size:.8rem}}
-@media (prefers-reduced-motion:reduce){.btn,.toast,.switch::after,.msg,.boot,.vig{transition:none}.speedlines.on,.boot img{animation:none}.fx-banner.show{animation-duration:.01s}}
+@media (prefers-reduced-motion:reduce){.btn,.toast,.switch::after,.msg,.boot,.vig,.wheel-box canvas{transition:none}.speedlines.on,.boot img{animation:none}.fx-banner.show{animation-duration:.01s}}
 </style>
 </head>
 <body>
@@ -263,6 +270,7 @@ img.swatch{background:none;box-shadow:none}
       <button class="btn alt" id="endlessBtn" data-i18n="play_endless"></button>
       <button class="btn ghost" id="shopBtn" data-i18n="shop"></button>
       <button class="btn ghost" id="settingsBtn" data-i18n="settings"></button>
+      <button class="btn gold wide-btn" id="wheelBtn"><span>🎡 </span><span data-i18n="wheel_btn"></span><span class="dot" id="wheelDot" hidden></span></button>
     </div>
     <details class="how">
       <summary data-i18n="how_to_play"></summary>
@@ -272,6 +280,8 @@ img.swatch{background:none;box-shadow:none}
         <div><span class="sw pad"></span><span data-i18n="legend_pad"></span></div>
         <div><span class="sw mag"></span><span data-i18n="legend_magnet"></span></div>
         <div class="wide"><span class="sw rain"></span><span data-i18n="legend_rain"></span></div>
+        <div class="wide"><span class="sw" style="background:repeating-linear-gradient(90deg,#e8453c 0 5px,#fff 5px 10px);border-radius:50%"></span><span data-i18n="legend_hammer"></span></div>
+        <div class="wide"><span class="sw" style="background:repeating-linear-gradient(45deg,#ffc531 0 4px,#14204a 4px 8px);clip-path:polygon(0 100%,100% 100%,100% 0)"></span><span data-i18n="legend_ramp"></span></div>
         <div class="wide"><span class="sw fire"></span><span data-i18n="legend_fire"></span></div>
         <div class="wide"><span class="sw edge"></span><span data-i18n="legend_edge"></span></div>
         <div class="wide"><span class="sw gate"></span><span data-i18n="legend_gate"></span></div>
@@ -365,6 +375,16 @@ img.swatch{background:none;box-shadow:none}
   </div>
 </div>
 
+<div class="overlay" id="wheel" hidden>
+  <div class="card">
+    <h2 data-i18n="wheel_title"></h2>
+    <div class="wheel-box"><div class="wheel-pin"></div><canvas id="wheelCv" width="600" height="600"></canvas><div class="wheel-hub"></div></div>
+    <div class="wheel-result" id="wheelResult"></div>
+    <button class="btn mint" id="spinBtn"></button>
+    <button class="link-btn" id="wheelClose" data-i18n="close"></button>
+  </div>
+</div>
+
 <div class="overlay" id="daily" hidden>
   <div class="card">
     <h2 data-i18n="daily_title"></h2>
@@ -431,7 +451,7 @@ function load(key){ try { return JSON.parse(localStorage.getItem(key) || '{}') |
 const settings = Object.assign({theme:'day', sfx:true, vib:true, lang:''}, load(SET_KEY));
 const save = Object.assign({coins:0, gems:0, balls:['classic'], ball:'classic', upg:{magnet:0, shield:0, mult:0}, stars:{},
   runs:0, sinceInter:0, lastInter:0, freeDay:'', freeCount:0, freeGemDay:'', freeGemCount:0, noAds:false, starter:false, starterGranted:false,
-  vip:false, gemDay:'', best:0, tx:[], trails:['none'], trail:'none', boosts:{}, unlockedLv:[], lastDaily:0, worldDone:false}, load(SAVE_KEY));
+  vip:false, gemDay:'', best:0, tx:[], trails:['none'], trail:'none', boosts:{}, unlockedLv:[], lastDaily:0, worldDone:false, lastSpin:0, adSpinDay:''}, load(SAVE_KEY));
 save.upg = Object.assign({magnet:0, shield:0, mult:0}, save.upg);
 save.boosts = Object.assign({headstart:0, shield1:0, magnet1:0, double:0}, save.boosts);
 { // balls renamed in v1.2
@@ -720,6 +740,14 @@ const magTipMat = new THREE.MeshLambertMaterial({color:0xdfe4ee, emissive:0x3030
 const checkerMat = new THREE.MeshLambertMaterial({map:checkerTexture(), emissive:0x222222, side:THREE.DoubleSide});
 const postMat = new THREE.MeshLambertMaterial({color:0xff4f7b});
 const cloudPickMat = new THREE.MeshLambertMaterial({color:0xffffff, emissive:0x667788});
+const hamPostMat = new THREE.MeshLambertMaterial({color:0x5b6b8c}), hamDarkMat = new THREE.MeshLambertMaterial({color:0x2a2f45});
+const hamRedMat = new THREE.MeshLambertMaterial({color:0xe8453c}), hamWhiteMat = new THREE.MeshLambertMaterial({color:0xffffff});
+const rampMat = (() => {
+  const [c,g] = mkCanvas(64,64); g.fillStyle = '#ffc531'; g.fillRect(0,0,64,64); g.fillStyle = '#14204a';
+  for(let i=-64;i<64;i+=22){ g.beginPath(); g.moveTo(i,0); g.lineTo(i+11,0); g.lineTo(i+75,64); g.lineTo(i+64,64); g.fill(); }
+  const tx = new THREE.CanvasTexture(c); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(0.4,0.4);
+  return new THREE.MeshLambertMaterial({map:tx});
+})();
 const C = {wallA:new THREE.Color(), wallB:new THREE.Color(), wallTop:new THREE.Color(), wallOut:new THREE.Color(), side:new THREE.Color(), under:new THREE.Color()};
 
 /* shared geometries */
@@ -785,12 +813,14 @@ function newSection(i){
   while(k < end){
     let used, p = rng();
     if(secIdx <= 2) used = coinsLine(k, W);
-    else if(p < 0.24) used = coinsLine(k, W);
-    else if(p < 0.36) used = single(k, W);
-    else if(p < 0.48) used = hurdle(k, W);
-    else if(p < 0.6) used = open ? movers(k, W, d) : slalom(k, W);
-    else if(p < 0.76) used = open ? single(k, W) : gate(k, W);
-    else if(p < 0.9) used = movers(k, W, d);
+    else if(p < 0.21) used = coinsLine(k, W);
+    else if(p < 0.31) used = single(k, W);
+    else if(p < 0.41) used = hurdle(k, W);
+    else if(p < 0.52) used = open ? movers(k, W, d) : slalom(k, W);
+    else if(p < 0.65) used = open ? single(k, W) : gate(k, W);
+    else if(p < 0.75) used = movers(k, W, d);
+    else if(p < 0.84) used = secIdx > 3 ? hammer(k, W, d) : coinsLine(k, W);
+    else if(p < 0.92) used = ramp(k, W);
     else used = boost(k, W);
     k += used + 11 - 5*d;
   }
@@ -845,6 +875,21 @@ function movers(k,W,d){
   }
   return 24;
 }
+/* swinging hammer: hangs from a gantry and swings across the road */
+const HAMMER = {pivot:5.6, arm:4.6, head:0.75};
+function hammer(k, W, d){
+  addItem({type:'hammer', i:k, u:0, sp:grand(1.5,2.1) + 0.7*d, ph:grand(0,6), amp:0.85, ang:0, grp:++grpId});
+  [-6,-3,4,7].forEach(o => coin(k+o, 0));
+  return 10;
+}
+/* jump ramp: rolls the ball up and launches it over a trail of air coins */
+const RAMP = {len:4.2, h:1.6, launch:13};
+function ramp(k){
+  addItem({type:'ramp', i:k, u:0});
+  for(let j=0;j<8;j++) addAirCoin(k + RAMP.len + 3 + j*2.4, 1.9 + 3.2*Math.sin(Math.PI*(j+1)/9));
+  return RAMP.len + 24;
+}
+function addAirCoin(i, hy){ addItem({type:'coin', i, u:0, hy, air:true}); if(i < finishS) levelCoinTotal++; }
 function boost(k){
   addItem({type:'pad', i:k, u:0});
   for(let j=1;j<=5;j++) coin(k + 3 + j*2.5, 0);
@@ -968,6 +1013,23 @@ function makeItemMesh(it){
     for(const x of [-0.4,0.4]){ const tip = new THREE.Mesh(unitBox, magTipMat); tip.scale.set(0.3,0.22,0.3); tip.position.set(x,0.12,0); g.add(tip); }
     g.scale.setScalar(1.3); return g;
   }
+  if(it.type === 'hammer'){
+    const g = new THREE.Group(), w = it.base.w;
+    for(const sx of [-1,1]){ const p = new THREE.Mesh(unitBox, hamPostMat); p.scale.set(0.4, HAMMER.pivot + 0.4, 0.4); p.position.set(sx*(w+0.7), (HAMMER.pivot+0.4)/2, 0); g.add(p); }
+    const bar = new THREE.Mesh(unitBox, hamPostMat); bar.scale.set(2*w+1.8, 0.45, 0.45); bar.position.y = HAMMER.pivot + 0.2; g.add(bar);
+    const pivot = new THREE.Group(); pivot.position.y = HAMMER.pivot; g.add(pivot);
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,HAMMER.arm,8), hamDarkMat); arm.position.y = -HAMMER.arm/2; pivot.add(arm);
+    const head = new THREE.Group(); head.position.y = -HAMMER.arm; head.rotation.z = Math.PI/2; pivot.add(head);
+    const segGeo = new THREE.CylinderGeometry(HAMMER.head, HAMMER.head, 0.42, 24);
+    for(let i=0;i<5;i++){ const seg = new THREE.Mesh(segGeo, i%2 ? hamWhiteMat : hamRedMat); seg.position.y = (i-2)*0.42; head.add(seg); }
+    it.pivot = pivot; return g;
+  }
+  if(it.type === 'ramp'){
+    const shape = new THREE.Shape(); shape.moveTo(0,0); shape.lineTo(RAMP.len,0); shape.lineTo(RAMP.len,RAMP.h); shape.closePath();
+    const depth = 2*it.base.w - 0.2, geo = new THREE.ExtrudeGeometry(shape, {depth, bevelEnabled:false});
+    geo.translate(0,0,-depth/2); geo.rotateY(-Math.PI/2);
+    return new THREE.Mesh(geo, rampMat);
+  }
   if(it.type === 'rain'){
     const g = new THREE.Group();
     [[-0.38,0.1,0.32],[0,0.22,0.42],[0.38,0.1,0.32]].forEach(([x,y,r]) => { const b = new THREE.Mesh(cloudGeo, cloudPickMat); b.position.set(x,y,0); b.scale.setScalar(r); g.add(b); });
@@ -986,7 +1048,7 @@ function makeItemMesh(it){
 function placeItem(it){
   const f = it.base, cs = Math.cos(f.h), sn = Math.sin(f.h);
   const y = it.type==='block' ? it.h/2 : (it.type==='coin' || it.type==='magnet' || it.type==='rain') ? it.hy : 0.03;
-  it.mesh.position.set(f.x - cs*it.u, f.y + (it.type==='finish' ? 0 : y), f.z + sn*it.u);
+  it.mesh.position.set(f.x - cs*it.u, f.y + (it.type==='finish' || it.type==='hammer' || it.type==='ramp' ? 0 : y), f.z + sn*it.u);
   it.mesh.rotation.y = f.h;
 }
 function disposeChunk(c){
@@ -1306,10 +1368,10 @@ function updateWallet(){
 }
 
 /* ---------- screens ---------- */
-const OVERLAYS = ['menu','levels','shop','settings','offer','over','win','paused','daily','ready','unlockDlg','exitDlg'];
+const OVERLAYS = ['menu','levels','shop','settings','offer','over','win','paused','daily','ready','unlockDlg','exitDlg','wheel'];
 function showScreen(id){
   OVERLAYS.forEach(o => { $(o).hidden = o !== id; });
-  $('wallet').hidden = !['menu','levels','shop','over','win'].includes(id);
+  $('wallet').hidden = !['menu','levels','shop','over','win','wheel'].includes(id);
   $('hud').hidden = true;
 }
 function showHud(){ $('hud').hidden = false; }
@@ -1318,7 +1380,7 @@ $('readyBack').onclick = () => { click(); mode === 'level' ? openLevels() : show
 function goMenu(){
   clearInterval(offerTimer);
   mode = 'endless'; level = 0; resetWorld(); state = 'menu';
-  $('speed').classList.remove('on'); showScreen('menu'); applyLang(); maybeDaily();
+  $('speed').classList.remove('on'); showScreen('menu'); applyLang(); maybeDaily(); updateWheelUI();
 }
 function begin(use){
   use = use || {};
@@ -1395,7 +1457,7 @@ function revive(){
   ball.visible = true;
   if(endReason === 'fall'){ u = 0; targetU = 0; }
   jumpY = 0; vy = 0; invuln = 2.5; speed = Math.max(8, speed*0.6); breakStreak();
-  for(const it of act) if(it.type === 'block' && it.i > s - 2 && it.i < s + 9){ it.alive = false; it.mesh.visible = false; }
+  for(const it of act) if((it.type === 'block' || it.type === 'hammer') && it.i > s - 2 && it.i < s + 9){ it.alive = false; it.mesh.visible = false; }
   tone(400, 900, 0.25, 'triangle', 0.1); last = performance.now();
 }
 /* interstitial: every 3 runs, at least 3 min apart, not for new players, short runs, after a rewarded ad, VIP or no-ads */
@@ -1786,9 +1848,23 @@ function update(dt){
         if(jumpY >= it.h - 0.35) support = Math.max(support, it.h); else hit = it;
       }
     }
+    for(const it of act){
+      if(!it.alive || Math.abs(it.i - s) > 8) continue;
+      if(it.type === 'ramp' && s >= it.i && s <= it.i + RAMP.len){
+        const rh = (s - it.i)/RAMP.len*RAMP.h;
+        if(jumpY >= rh - 0.6){ support = Math.max(support, rh); it.riding = true; }
+      } else if(it.type === 'ramp' && it.riding && !it.launched && s > it.i + RAMP.len){
+        it.launched = true; vy = Math.max(vy, RAMP.launch); jumpY = Math.max(jumpY, RAMP.h);
+        tone(300, 1100, 0.3, 'triangle', 0.1); haptic('jump');
+      } else if(it.type === 'hammer' && Math.abs(it.i - s) < 0.8){
+        const hu = -HAMMER.arm*Math.sin(it.ang), hy = HAMMER.pivot - HAMMER.arm*Math.cos(it.ang);
+        if(Math.abs(hu - u) < HAMMER.head + R_BALL*0.8 && Math.abs(jumpY + R_BALL - hy) < HAMMER.head + R_BALL*0.7) hit = hit || it;
+      }
+    }
     if(hit && invuln > 0) hit = null;
     if(hit && shields > 0){
-      shields--; invuln = 1.2; hit.alive = false; hit.mesh.visible = false; breakStreak();
+      shields--; invuln = 1.2; breakStreak();
+      if(hit.type === 'block'){ hit.alive = false; hit.mesh.visible = false; }
       burst(hit.mesh.position, 0x7fe3ff, 20, 6, 1, 6, 0.7, 1.4); tone(300, 1200, 0.25, 'triangle', 0.12); haptic('land'); shake = 0.25;
       hit = null;
     }
@@ -1811,7 +1887,7 @@ function update(dt){
     if(state === 'play') for(const it of act){
       if(!it.alive || it.type === 'block' || it.type === 'finish' || Math.abs(it.i - s) > 6) continue;
       if(it.type === 'coin'){
-        const near = Math.abs(it.i - s) < 1.1 && Math.abs(it.u - u) < 1.1 && Math.abs(jumpY + R_BALL - it.hy) < 1.15;
+        const near = Math.abs(it.i - s) < 1.1 && Math.abs(it.u - u) < (it.air ? 1.6 : 1.1) && Math.abs(jumpY + R_BALL - it.hy) < (it.air ? 2.2 : 1.15);
         const pulled = magnetT > 0 && it.i - s > -1 && it.i - s < 7 + save.upg.magnet && Math.abs(it.u - u) < magnetReach();
         if(near) collectCoin(it);
         else if(pulled) it.flying = true;
@@ -1841,7 +1917,7 @@ function update(dt){
     if(state === 'play'){
       // count obstacles passed without a hit; 20 in a row starts fire mode
       for(const it of act){
-        if(it.type !== 'block' || it.passed || !it.alive || it.i + it.hs > s - R_BALL) continue;
+        if((it.type !== 'block' && it.type !== 'hammer') || it.passed || !it.alive || it.i + (it.hs || 0.5) > s - R_BALL) continue;
         it.passed = true;
         if(it.grp !== lastGrp){ lastGrp = it.grp; if(fireT <= 0){ streak++; if(streak >= FIRE_NEED) startFire(); } }
       }
@@ -1963,6 +2039,7 @@ function update(dt){
     else if(it.type === 'rain'){ it.mesh.rotation.y = it.base.h + Math.sin(time*2)*0.4; it.mesh.position.y = it.base.y + it.hy + Math.sin(time*3 + it.i)*0.15; }
     else if(it.type === 'magnet'){ it.mesh.rotation.y = it.base.h + time*2.5; it.mesh.position.y = it.base.y + it.hy + Math.sin(time*4 + it.i)*0.15; }
     else if(it.mover){ it.u = it.amp*Math.sin(time*it.sp + it.ph); placeItem(it); }
+    else if(it.type === 'hammer'){ it.ang = it.amp*Math.sin(time*it.sp + it.ph); it.pivot.rotation.z = it.ang; }
   }
   for(const p of parts){
     if(p.life <= 0) continue;
@@ -2033,6 +2110,7 @@ function onBack(){
   if(state === 'offer'){ $('noThanks').click(); return; }
   if(['crash','fall','done','wait'].includes(state)) return;
   if(!$('daily').hidden){ $('dailyClaim').click(); return; }
+  if(!$('wheel').hidden){ $('wheelClose').click(); return; }
   if(!$('unlockDlg').hidden){ openLevels(); return; }
   if(!$('ready').hidden){ $('readyBack').click(); return; }
   if(!$('over').hidden || !$('win').hidden){ goMenu(); return; }
@@ -2041,6 +2119,77 @@ function onBack(){
 }
 if(AppP) AppP.addListener('backButton', onBack);
 $('exitNo').onclick = () => { click(); showScreen('menu'); };
+
+/* lucky wheel: one free spin every 24 h, one extra spin a day with a rewarded ad */
+const PRIZES = [
+  {w:24, icon:'🪙', n:50,   col:'#ff4f7b', give: () => { save.coins += 50; },   label: () => `50 🪙`},
+  {w:9,  icon:'💎', n:5,    col:'#3f74e6', give: () => { save.gems += 5; },     label: () => `5 💎`},
+  {w:22, icon:'🪙', n:100,  col:'#38c976', give: () => { save.coins += 100; },  label: () => `100 🪙`},
+  {w:12, icon:'🧲', n:1,    col:'#9b6bff', give: () => { save.boosts.magnet1++; }, label: () => `🧲 ${t('bo_magnet1')}`},
+  {w:14, icon:'🪙', n:250,  col:'#ff8a1f', give: () => { save.coins += 250; },  label: () => `250 🪙`},
+  {w:12, icon:'🛡️', n:1,    col:'#2fb8e8', give: () => { save.boosts.shield1++; }, label: () => `🛡️ ${t('bo_shield1')}`},
+  {w:5,  icon:'💎', n:20,   col:'#c22a73', give: () => { save.gems += 20; },    label: () => `20 💎`},
+  {w:2,  icon:'🎁', n:0,    col:'#ffc531', give: () => { save.coins += 1000; save.gems += 50; }, label: () => `${t('jackpot')}: 1,000 🪙 + 50 💎`},
+];
+let wheelAngle = 0, spinning = false, wheelTimer = null;
+const freeSpinReady = () => Date.now() - (save.lastSpin || 0) >= DAY_MS;
+const adSpinReady = () => save.adSpinDay !== today();
+function drawWheel(){
+  const cv = $('wheelCv'), g = cv.getContext('2d'), R = 300, n = PRIZES.length, seg = Math.PI*2/n;
+  g.clearRect(0,0,600,600);
+  g.fillStyle = '#14204a'; g.beginPath(); g.arc(R,R,R,0,7); g.fill();
+  PRIZES.forEach((p, i) => {
+    const a0 = -Math.PI/2 + i*seg, a1 = a0 + seg;
+    g.fillStyle = p.col; g.beginPath(); g.moveTo(R,R); g.arc(R,R,R-14,a0,a1); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 4; g.stroke();
+    g.save(); g.translate(R,R); g.rotate(a0 + seg/2 + Math.PI/2);
+    g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = '700 54px system-ui, sans-serif';
+    g.fillText(p.icon, 0, -R + 104);
+    if(p.n > 1){ g.font = '800 44px "Baloo Bhaijaan 2", system-ui, sans-serif'; g.lineWidth = 8; g.strokeStyle = 'rgba(20,32,74,.55)'; g.strokeText(p.n, 0, -R + 160); g.fillText(p.n, 0, -R + 160); }
+    g.restore();
+  });
+  for(let i=0;i<n*2;i++){ const a = i*seg/2; g.fillStyle = i%2 ? '#fff' : '#ffd34a'; g.beginPath(); g.arc(R + Math.cos(a)*(R-7), R + Math.sin(a)*(R-7), 6, 0, 7); g.fill(); }
+}
+function fmtLeft(ms){ const sec = Math.max(0, Math.ceil(ms/1000)), h = Math.floor(sec/3600), m = Math.floor(sec%3600/60), x = sec%60; return `${h}:${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')}`; }
+function updateWheelUI(){
+  const b = $('spinBtn');
+  $('wheelDot').hidden = !freeSpinReady();
+  if(spinning){ b.disabled = true; return; }
+  if(freeSpinReady()){ b.disabled = false; b.className = 'btn mint'; b.textContent = t('spin_free'); }
+  else if(adSpinReady()){ b.disabled = false; b.className = 'btn gold'; b.textContent = '▶ ' + t('spin_ad'); }
+  else { b.disabled = true; b.className = 'btn ghost'; b.textContent = t('spin_wait', {t: fmtLeft(DAY_MS - (Date.now() - save.lastSpin))}); }
+}
+function openWheel(){
+  drawWheel(); $('wheelResult').textContent = ''; updateWheelUI(); showScreen('wheel');
+  clearInterval(wheelTimer); wheelTimer = setInterval(() => { if($('wheel').hidden) clearInterval(wheelTimer); else updateWheelUI(); }, 1000);
+}
+async function spin(){
+  if(spinning) return;
+  const free = freeSpinReady();
+  if(!free){ if(!adSpinReady()) return; if(!(await Ads.rewarded())) return; save.adSpinDay = today(); }
+  else save.lastSpin = Date.now();
+  persist();
+  spinning = true; updateWheelUI(); $('wheelResult').textContent = '';
+  // pick the prize first, then land the wheel on it
+  let r = Math.random()*PRIZES.reduce((a,p) => a + p.w, 0), idx = 0;
+  while(r >= PRIZES[idx].w){ r -= PRIZES[idx].w; idx++; }
+  const seg = 360/PRIZES.length, center = idx*seg + seg/2;
+  const target = wheelAngle - (wheelAngle % 360) + 360*6 + (360 - center) + (Math.random()-0.5)*seg*0.6;
+  wheelAngle = target; $('wheelCv').style.transform = `rotate(${target}deg)`;
+  let d = 0.04; for(let at=0; at < 3.9; at += d, d *= 1.09) tone(1200, 900, 0.03, 'square', 0.03, at);
+  setTimeout(() => {
+    const p = PRIZES[idx]; p.give(); persist();
+    $('wheelResult').textContent = t('you_won', {x: p.label()});
+    idx === 7 ? fanfare() : tone(700, 1400, 0.25, 'triangle', 0.1); haptic('boost');
+    burstConfettiUI();
+    spinning = false; updateWheelUI();
+  }, 4300);
+}
+function burstConfettiUI(){ /* the 3D scene is behind the card, so a quick toast-style note is enough */ note($('wheelResult').textContent); }
+$('wheelBtn').onclick = () => { initAudio(); click(); openWheel(); };
+$('spinBtn').onclick = () => { initAudio(); spin(); };
+$('wheelClose').onclick = () => { if(spinning) return; click(); showScreen('menu'); };
+updateWheelUI();
 $('exitYes').onclick = () => { if(AppP) AppP.exitApp(); else showScreen('menu'); };
 Ads.init();
 if(window.CdvPurchase) Billing.init(); else document.addEventListener('deviceready', () => Billing.init(), {once:true});

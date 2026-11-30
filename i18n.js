@@ -547,3 +547,20 @@ id: {fire_title:"Mode api!", fire_sub:"×2 koin selama 10 detik", fire_meter:"�
 };
 for (const l in ADD) Object.assign(window.I18N[l], ADD[l]);
 })();
+
+// v1.4 additions: swinging hammer, jump ramp, lucky wheel.
+(function(){
+const ADD = {
+en: {legend_hammer:"Swinging hammer: pass when it swings away", legend_ramp:"Ramp: launches you high for air coins", wheel_btn:"Lucky wheel", wheel_title:"Lucky wheel", spin_free:"Spin free", spin_ad:"Spin again (watch ad)", spin_wait:"Next free spin in {t}", you_won:"You won {x}!", jackpot:"Jackpot", close:"Close"},
+ar: {legend_hammer:"المطرقة المتأرجحة: مرّ لما تبعد", legend_ramp:"منحدر القفز: يطيّرك عاليًا لتجمع عملات في الهواء", wheel_btn:"عجلة الحظ", wheel_title:"عجلة الحظ", spin_free:"لُف مجانًا", spin_ad:"لفة إضافية (شاهد إعلانًا)", spin_wait:"اللفة المجانية التالية بعد {t}", you_won:"ربحت {x}!", jackpot:"الجائزة الكبرى", close:"إغلاق"},
+zh: {legend_hammer:"摆锤：等它摆开再通过", legend_ramp:"跳台：把你弹高，收集空中金币", wheel_btn:"幸运转盘", wheel_title:"幸运转盘", spin_free:"免费转一次", spin_ad:"再转一次（看广告）", spin_wait:"下次免费转动还需 {t}", you_won:"你获得了 {x}！", jackpot:"大奖", close:"关闭"},
+hi: {legend_hammer:"झूलता हथौड़ा: दूर जाने पर निकलें", legend_ramp:"रैंप: ऊँचा उछालता है, हवा में सिक्के लें", wheel_btn:"भाग्य चक्र", wheel_title:"भाग्य चक्र", spin_free:"मुफ़्त घुमाएँ", spin_ad:"फिर घुमाएँ (विज्ञापन देखें)", spin_wait:"अगला मुफ़्त स्पिन {t} में", you_won:"आपने जीता {x}!", jackpot:"जैकपॉट", close:"बंद करें"},
+es: {legend_hammer:"Martillo oscilante: pasa cuando se aleje", legend_ramp:"Rampa: te lanza alto para monedas en el aire", wheel_btn:"Ruleta de la suerte", wheel_title:"Ruleta de la suerte", spin_free:"Girar gratis", spin_ad:"Girar otra vez (ver anuncio)", spin_wait:"Próximo giro gratis en {t}", you_won:"¡Ganaste {x}!", jackpot:"Premio mayor", close:"Cerrar"},
+fr: {legend_hammer:"Marteau oscillant : passe quand il s'éloigne", legend_ramp:"Tremplin : te propulse haut pour des pièces en l'air", wheel_btn:"Roue de la chance", wheel_title:"Roue de la chance", spin_free:"Tourner gratuitement", spin_ad:"Tourner encore (voir une pub)", spin_wait:"Prochain tour gratuit dans {t}", you_won:"Tu as gagné {x} !", jackpot:"Gros lot", close:"Fermer"},
+bn: {legend_hammer:"দোলানো হাতুড়ি: দূরে গেলে পার হন", legend_ramp:"র‍্যাম্প: উঁচুতে ছুড়ে দেয়, বাতাসে কয়েন নিন", wheel_btn:"ভাগ্যের চাকা", wheel_title:"ভাগ্যের চাকা", spin_free:"ফ্রি ঘোরান", spin_ad:"আবার ঘোরান (বিজ্ঞাপন দেখুন)", spin_wait:"পরের ফ্রি স্পিন {t} পরে", you_won:"আপনি জিতেছেন {x}!", jackpot:"জ্যাকপট", close:"বন্ধ"},
+pt: {legend_hammer:"Martelo balançando: passe quando ele se afastar", legend_ramp:"Rampa: te lança alto para moedas no ar", wheel_btn:"Roda da sorte", wheel_title:"Roda da sorte", spin_free:"Girar grátis", spin_ad:"Girar de novo (ver anúncio)", spin_wait:"Próximo giro grátis em {t}", you_won:"Você ganhou {x}!", jackpot:"Prêmio máximo", close:"Fechar"},
+ru: {legend_hammer:"Качающийся молот: проезжайте, когда он отходит", legend_ramp:"Трамплин: подбрасывает за монетами в воздухе", wheel_btn:"Колесо удачи", wheel_title:"Колесо удачи", spin_free:"Крутить бесплатно", spin_ad:"Ещё раз (реклама)", spin_wait:"Бесплатное вращение через {t}", you_won:"Вы выиграли {x}!", jackpot:"Джекпот", close:"Закрыть"},
+id: {legend_hammer:"Palu berayun: lewati saat menjauh", legend_ramp:"Lompatan: melempar tinggi untuk koin di udara", wheel_btn:"Roda keberuntungan", wheel_title:"Roda keberuntungan", spin_free:"Putar gratis", spin_ad:"Putar lagi (tonton iklan)", spin_wait:"Putaran gratis berikutnya {t} lagi", you_won:"Kamu menang {x}!", jackpot:"Jackpot", close:"Tutup"}
+};
+for (const l in ADD) Object.assign(window.I18N[l], ADD[l]);
+})();

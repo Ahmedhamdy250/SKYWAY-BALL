@@ -383,3 +383,150 @@ id: {
 }
 };
 window.LANG_NAMES = {ar:"العربية", en:"English", zh:"中文", hi:"हिन्दी", es:"Español", fr:"Français", bn:"বাংলা", pt:"Português", ru:"Русский", id:"Bahasa Indonesia"};
+
+// v1.2 additions: trails, boosts, daily reward, level unlock, back button, online check, new balls.
+(function(){
+const ADD = {
+en: {
+  shop_power: "Power-ups", sec_balls: "Balls", sec_trails: "Trails", sec_upgrades: "Upgrades (permanent)", sec_boosts: "Boosts (one run)",
+  tr_none: "No trail", tr_sparkle: "Sparkles", tr_bubbles: "Bubbles", tr_fire: "Fire", tr_rainbow: "Rainbow", tr_royal: "Royal",
+  bo_headstart: "Head start", bo_headstart_d: "Start 300 m ahead (Endless)", bo_shield1: "Extra shield", bo_shield1_d: "+1 shield for one run",
+  bo_magnet1: "Magnet start", bo_magnet1_d: "Magnet on from the start", bo_double: "Double coins", bo_double_d: "×2 coins for one run",
+  owned_n: "You have {n}", boosts_title: "Boosts", boosts_pick: "Pick the boosts to use in this run.", go: "Go!",
+  upg_magnet_x: "Reaches wider with every level", upg_shield_x: "Level 2+: also saves you from a fall", upg_mult_x: "Also boosts level star bonuses",
+  free_gems: "{n} free gems", gems_earned: "+{n} gems",
+  daily_title: "Daily reward", daily_text: "Come back every 24 hours for a new reward.", claim: "Claim",
+  unlock_title: "Unlock level {n}?", unlock_text: "Play this level now without finishing the one before it.", cancel: "Cancel",
+  exit_q: "Leave the game?", exit: "Leave",
+  offline_title: "No internet connection", offline_text: "SKYWAY BALL needs the internet to play. Check your connection and try again.",
+  b_soccer: "Soccer", b_watermelon: "Watermelon", b_galaxy: "Galaxy", b_neon: "Neon", b_diamond: "Diamond"
+},
+ar: {
+  shop_power: "القدرات", sec_balls: "الكرات", sec_trails: "الأثر خلف الكرة", sec_upgrades: "ترقيات دائمة", sec_boosts: "معزّزات (لجولة واحدة)",
+  tr_none: "بدون أثر", tr_sparkle: "بريق", tr_bubbles: "فقاعات", tr_fire: "نار", tr_rainbow: "قوس قزح", tr_royal: "ملكي",
+  bo_headstart: "بداية سريعة", bo_headstart_d: "ابدأ من 300 متر (اللانهائي)", bo_shield1: "درع إضافي", bo_shield1_d: "+1 درع لجولة واحدة",
+  bo_magnet1: "مغناطيس من البداية", bo_magnet1_d: "المغناطيس يعمل من أول الجولة", bo_double: "عملات مضاعفة", bo_double_d: "×2 عملات لجولة واحدة",
+  owned_n: "لديك {n}", boosts_title: "المعزّزات", boosts_pick: "اختر المعزّزات التي تستخدمها في هذه الجولة.", go: "انطلق!",
+  upg_magnet_x: "يصل لمسافة أبعد مع كل مستوى", upg_shield_x: "من المستوى 2: ينقذك من السقوط أيضًا", upg_mult_x: "يزيد مكافأة نجوم المراحل أيضًا",
+  free_gems: "{n} جوهرة مجانًا", gems_earned: "+{n} جوهرة",
+  daily_title: "المكافأة اليومية", daily_text: "ارجع كل 24 ساعة لتحصل على مكافأة جديدة.", claim: "استلم",
+  unlock_title: "فتح المرحلة {n}؟", unlock_text: "العب هذه المرحلة الآن بدون إنهاء المرحلة التي قبلها.", cancel: "إلغاء",
+  exit_q: "الخروج من اللعبة؟", exit: "خروج",
+  offline_title: "لا يوجد اتصال بالإنترنت", offline_text: "SKYWAY BALL تحتاج إلى الإنترنت للعب. تحقق من اتصالك ثم حاول مجددًا.",
+  b_soccer: "كرة القدم", b_watermelon: "البطيخ", b_galaxy: "المجرّة", b_neon: "النيون", b_diamond: "الماسية"
+},
+zh: {
+  shop_power: "能力", sec_balls: "球", sec_trails: "拖尾", sec_upgrades: "永久升级", sec_boosts: "道具（单局）",
+  tr_none: "无拖尾", tr_sparkle: "闪光", tr_bubbles: "泡泡", tr_fire: "火焰", tr_rainbow: "彩虹", tr_royal: "皇家",
+  bo_headstart: "抢先起跑", bo_headstart_d: "从 300 米处开始（无尽模式）", bo_shield1: "额外护盾", bo_shield1_d: "单局 +1 护盾",
+  bo_magnet1: "开局磁铁", bo_magnet1_d: "开局即启用磁铁", bo_double: "双倍金币", bo_double_d: "单局金币 ×2",
+  owned_n: "拥有 {n}", boosts_title: "道具", boosts_pick: "选择本局要使用的道具。", go: "出发！",
+  upg_magnet_x: "每级吸取范围更大", upg_shield_x: "2 级起：还能防止掉落", upg_mult_x: "同时提高关卡星级奖励",
+  free_gems: "免费 {n} 宝石", gems_earned: "+{n} 宝石",
+  daily_title: "每日奖励", daily_text: "每 24 小时回来领取新奖励。", claim: "领取",
+  unlock_title: "解锁第 {n} 关？", unlock_text: "无需通过上一关，立即游玩本关。", cancel: "取消",
+  exit_q: "退出游戏？", exit: "退出",
+  offline_title: "没有网络连接", offline_text: "SKYWAY BALL 需要联网才能游玩。请检查网络后重试。",
+  b_soccer: "足球", b_watermelon: "西瓜", b_galaxy: "星系", b_neon: "霓虹", b_diamond: "钻石"
+},
+hi: {
+  shop_power: "पावर-अप", sec_balls: "गेंदें", sec_trails: "पीछे की चमक", sec_upgrades: "स्थायी अपग्रेड", sec_boosts: "बूस्ट (एक राउंड)",
+  tr_none: "कोई ट्रेल नहीं", tr_sparkle: "चमक", tr_bubbles: "बुलबुले", tr_fire: "आग", tr_rainbow: "इंद्रधनुष", tr_royal: "शाही",
+  bo_headstart: "तेज़ शुरुआत", bo_headstart_d: "300 मी आगे से शुरू करें (अनंत)", bo_shield1: "अतिरिक्त ढाल", bo_shield1_d: "एक राउंड के लिए +1 ढाल",
+  bo_magnet1: "चुंबक से शुरुआत", bo_magnet1_d: "शुरू से चुंबक चालू", bo_double: "दोगुने सिक्के", bo_double_d: "एक राउंड में ×2 सिक्के",
+  owned_n: "आपके पास {n}", boosts_title: "बूस्ट", boosts_pick: "इस राउंड के लिए बूस्ट चुनें।", go: "चलो!",
+  upg_magnet_x: "हर स्तर पर पहुँच बढ़ती है", upg_shield_x: "स्तर 2+: गिरने से भी बचाता है", upg_mult_x: "लेवल सितारों का बोनस भी बढ़ाता है",
+  free_gems: "{n} रत्न मुफ़्त", gems_earned: "+{n} रत्न",
+  daily_title: "रोज़ का इनाम", daily_text: "नए इनाम के लिए हर 24 घंटे में वापस आएँ।", claim: "लें",
+  unlock_title: "लेवल {n} खोलें?", unlock_text: "पिछला लेवल पूरा किए बिना यह लेवल अभी खेलें।", cancel: "रद्द करें",
+  exit_q: "खेल छोड़ें?", exit: "छोड़ें",
+  offline_title: "इंटरनेट कनेक्शन नहीं है", offline_text: "SKYWAY BALL खेलने के लिए इंटरनेट चाहिए। कनेक्शन जाँचें और फिर कोशिश करें।",
+  b_soccer: "फ़ुटबॉल", b_watermelon: "तरबूज़", b_galaxy: "आकाशगंगा", b_neon: "नियॉन", b_diamond: "हीरा"
+},
+es: {
+  shop_power: "Poderes", sec_balls: "Bolas", sec_trails: "Estelas", sec_upgrades: "Mejoras permanentes", sec_boosts: "Potenciadores (una partida)",
+  tr_none: "Sin estela", tr_sparkle: "Destellos", tr_bubbles: "Burbujas", tr_fire: "Fuego", tr_rainbow: "Arcoíris", tr_royal: "Real",
+  bo_headstart: "Salida rápida", bo_headstart_d: "Empieza 300 m más adelante (Infinito)", bo_shield1: "Escudo extra", bo_shield1_d: "+1 escudo para una partida",
+  bo_magnet1: "Imán inicial", bo_magnet1_d: "Imán activo desde el inicio", bo_double: "Monedas dobles", bo_double_d: "×2 monedas en una partida",
+  owned_n: "Tienes {n}", boosts_title: "Potenciadores", boosts_pick: "Elige los potenciadores para esta partida.", go: "¡Vamos!",
+  upg_magnet_x: "Más alcance en cada nivel", upg_shield_x: "Nivel 2+: también te salva de una caída", upg_mult_x: "También aumenta el bono de estrellas",
+  free_gems: "{n} gemas gratis", gems_earned: "+{n} gemas",
+  daily_title: "Premio diario", daily_text: "Vuelve cada 24 horas por un nuevo premio.", claim: "Recoger",
+  unlock_title: "¿Desbloquear el nivel {n}?", unlock_text: "Juega este nivel ya sin superar el anterior.", cancel: "Cancelar",
+  exit_q: "¿Salir del juego?", exit: "Salir",
+  offline_title: "Sin conexión a internet", offline_text: "SKYWAY BALL necesita internet para jugar. Revisa tu conexión e inténtalo de nuevo.",
+  b_soccer: "Fútbol", b_watermelon: "Sandía", b_galaxy: "Galaxia", b_neon: "Neón", b_diamond: "Diamante"
+},
+fr: {
+  shop_power: "Pouvoirs", sec_balls: "Balles", sec_trails: "Traînées", sec_upgrades: "Améliorations permanentes", sec_boosts: "Bonus (une partie)",
+  tr_none: "Sans traînée", tr_sparkle: "Étincelles", tr_bubbles: "Bulles", tr_fire: "Feu", tr_rainbow: "Arc-en-ciel", tr_royal: "Royale",
+  bo_headstart: "Départ lancé", bo_headstart_d: "Commence 300 m plus loin (Infini)", bo_shield1: "Bouclier en plus", bo_shield1_d: "+1 bouclier pour une partie",
+  bo_magnet1: "Aimant au départ", bo_magnet1_d: "Aimant actif dès le départ", bo_double: "Pièces doublées", bo_double_d: "×2 pièces pour une partie",
+  owned_n: "Tu en as {n}", boosts_title: "Bonus", boosts_pick: "Choisis les bonus pour cette partie.", go: "C'est parti !",
+  upg_magnet_x: "Portée plus large à chaque niveau", upg_shield_x: "Niveau 2+ : te sauve aussi d'une chute", upg_mult_x: "Augmente aussi les bonus d'étoiles",
+  free_gems: "{n} gemmes gratuites", gems_earned: "+{n} gemmes",
+  daily_title: "Récompense du jour", daily_text: "Reviens toutes les 24 heures pour une nouvelle récompense.", claim: "Récupérer",
+  unlock_title: "Débloquer le niveau {n} ?", unlock_text: "Joue ce niveau maintenant sans finir le précédent.", cancel: "Annuler",
+  exit_q: "Quitter le jeu ?", exit: "Quitter",
+  offline_title: "Pas de connexion internet", offline_text: "SKYWAY BALL a besoin d'internet pour jouer. Vérifie ta connexion puis réessaie.",
+  b_soccer: "Football", b_watermelon: "Pastèque", b_galaxy: "Galaxie", b_neon: "Néon", b_diamond: "Diamant"
+},
+bn: {
+  shop_power: "পাওয়ার-আপ", sec_balls: "বল", sec_trails: "পেছনের ঝলক", sec_upgrades: "স্থায়ী আপগ্রেড", sec_boosts: "বুস্ট (এক রাউন্ড)",
+  tr_none: "কোনো ট্রেইল নেই", tr_sparkle: "ঝিকিমিকি", tr_bubbles: "বুদবুদ", tr_fire: "আগুন", tr_rainbow: "রংধনু", tr_royal: "রাজকীয়",
+  bo_headstart: "দ্রুত শুরু", bo_headstart_d: "৩০০ মি সামনে থেকে শুরু (অসীম)", bo_shield1: "অতিরিক্ত ঢাল", bo_shield1_d: "এক রাউন্ডে +১ ঢাল",
+  bo_magnet1: "চুম্বক দিয়ে শুরু", bo_magnet1_d: "শুরু থেকেই চুম্বক চালু", bo_double: "দ্বিগুণ কয়েন", bo_double_d: "এক রাউন্ডে ×২ কয়েন",
+  owned_n: "আপনার আছে {n}", boosts_title: "বুস্ট", boosts_pick: "এই রাউন্ডের জন্য বুস্ট বেছে নিন।", go: "চলো!",
+  upg_magnet_x: "প্রতি স্তরে নাগাল বাড়ে", upg_shield_x: "স্তর ২+: পড়ে যাওয়া থেকেও বাঁচায়", upg_mult_x: "লেভেলের তারার বোনাসও বাড়ায়",
+  free_gems: "ফ্রি {n} রত্ন", gems_earned: "+{n} রত্ন",
+  daily_title: "দৈনিক পুরস্কার", daily_text: "নতুন পুরস্কারের জন্য প্রতি ২৪ ঘণ্টায় ফিরে আসুন।", claim: "নিন",
+  unlock_title: "লেভেল {n} খুলবেন?", unlock_text: "আগের লেভেল শেষ না করেই এখন এই লেভেল খেলুন।", cancel: "বাতিল",
+  exit_q: "গেম থেকে বের হবেন?", exit: "বের হন",
+  offline_title: "ইন্টারনেট সংযোগ নেই", offline_text: "SKYWAY BALL খেলতে ইন্টারনেট লাগে। সংযোগ দেখে আবার চেষ্টা করুন।",
+  b_soccer: "ফুটবল", b_watermelon: "তরমুজ", b_galaxy: "ছায়াপথ", b_neon: "নিয়ন", b_diamond: "হীরা"
+},
+pt: {
+  shop_power: "Poderes", sec_balls: "Bolas", sec_trails: "Rastros", sec_upgrades: "Melhorias permanentes", sec_boosts: "Bônus (uma partida)",
+  tr_none: "Sem rastro", tr_sparkle: "Brilhos", tr_bubbles: "Bolhas", tr_fire: "Fogo", tr_rainbow: "Arco-íris", tr_royal: "Real",
+  bo_headstart: "Largada rápida", bo_headstart_d: "Comece 300 m à frente (Infinito)", bo_shield1: "Escudo extra", bo_shield1_d: "+1 escudo por uma partida",
+  bo_magnet1: "Ímã inicial", bo_magnet1_d: "Ímã ativo desde o início", bo_double: "Moedas em dobro", bo_double_d: "×2 moedas por uma partida",
+  owned_n: "Você tem {n}", boosts_title: "Bônus", boosts_pick: "Escolha os bônus desta partida.", go: "Vai!",
+  upg_magnet_x: "Alcance maior a cada nível", upg_shield_x: "Nível 2+: também salva de uma queda", upg_mult_x: "Também aumenta o bônus de estrelas",
+  free_gems: "{n} gemas grátis", gems_earned: "+{n} gemas",
+  daily_title: "Prêmio diário", daily_text: "Volte a cada 24 horas para um novo prêmio.", claim: "Pegar",
+  unlock_title: "Liberar a fase {n}?", unlock_text: "Jogue esta fase agora sem terminar a anterior.", cancel: "Cancelar",
+  exit_q: "Sair do jogo?", exit: "Sair",
+  offline_title: "Sem conexão com a internet", offline_text: "SKYWAY BALL precisa de internet para jogar. Verifique a conexão e tente de novo.",
+  b_soccer: "Futebol", b_watermelon: "Melancia", b_galaxy: "Galáxia", b_neon: "Neon", b_diamond: "Diamante"
+},
+ru: {
+  shop_power: "Усиления", sec_balls: "Мячи", sec_trails: "Шлейфы", sec_upgrades: "Постоянные улучшения", sec_boosts: "Бусты (на забег)",
+  tr_none: "Без шлейфа", tr_sparkle: "Искры", tr_bubbles: "Пузыри", tr_fire: "Огонь", tr_rainbow: "Радуга", tr_royal: "Королевский",
+  bo_headstart: "Быстрый старт", bo_headstart_d: "Старт на 300 м дальше (Бесконечный)", bo_shield1: "Доп. щит", bo_shield1_d: "+1 щит на один забег",
+  bo_magnet1: "Магнит со старта", bo_magnet1_d: "Магнит включён с начала", bo_double: "Двойные монеты", bo_double_d: "×2 монеты на один забег",
+  owned_n: "У вас {n}", boosts_title: "Бусты", boosts_pick: "Выберите бусты для этого забега.", go: "Вперёд!",
+  upg_magnet_x: "С каждым уровнем радиус больше", upg_shield_x: "Ур. 2+: спасает и от падения", upg_mult_x: "Также увеличивает бонус за звёзды",
+  free_gems: "{n} кристаллов бесплатно", gems_earned: "+{n} кристаллов",
+  daily_title: "Ежедневная награда", daily_text: "Возвращайтесь каждые 24 часа за новой наградой.", claim: "Забрать",
+  unlock_title: "Открыть уровень {n}?", unlock_text: "Сыграйте этот уровень сейчас, не проходя предыдущий.", cancel: "Отмена",
+  exit_q: "Выйти из игры?", exit: "Выйти",
+  offline_title: "Нет подключения к интернету", offline_text: "Для игры в SKYWAY BALL нужен интернет. Проверьте подключение и попробуйте снова.",
+  b_soccer: "Футбол", b_watermelon: "Арбуз", b_galaxy: "Галактика", b_neon: "Неон", b_diamond: "Алмаз"
+},
+id: {
+  shop_power: "Kekuatan", sec_balls: "Bola", sec_trails: "Jejak", sec_upgrades: "Peningkatan permanen", sec_boosts: "Boost (satu permainan)",
+  tr_none: "Tanpa jejak", tr_sparkle: "Kilau", tr_bubbles: "Gelembung", tr_fire: "Api", tr_rainbow: "Pelangi", tr_royal: "Royal",
+  bo_headstart: "Start cepat", bo_headstart_d: "Mulai 300 m lebih jauh (Tanpa Batas)", bo_shield1: "Perisai ekstra", bo_shield1_d: "+1 perisai untuk satu permainan",
+  bo_magnet1: "Magnet sejak awal", bo_magnet1_d: "Magnet aktif dari awal", bo_double: "Koin ganda", bo_double_d: "×2 koin untuk satu permainan",
+  owned_n: "Punya {n}", boosts_title: "Boost", boosts_pick: "Pilih boost untuk permainan ini.", go: "Ayo!",
+  upg_magnet_x: "Jangkauan makin luas tiap level", upg_shield_x: "Level 2+: juga menyelamatkan dari jatuh", upg_mult_x: "Juga menambah bonus bintang level",
+  free_gems: "{n} permata gratis", gems_earned: "+{n} permata",
+  daily_title: "Hadiah harian", daily_text: "Kembali setiap 24 jam untuk hadiah baru.", claim: "Ambil",
+  unlock_title: "Buka level {n}?", unlock_text: "Mainkan level ini sekarang tanpa menyelesaikan level sebelumnya.", cancel: "Batal",
+  exit_q: "Keluar dari game?", exit: "Keluar",
+  offline_title: "Tidak ada koneksi internet", offline_text: "SKYWAY BALL butuh internet untuk dimainkan. Periksa koneksi lalu coba lagi.",
+  b_soccer: "Sepak bola", b_watermelon: "Semangka", b_galaxy: "Galaksi", b_neon: "Neon", b_diamond: "Berlian"
+}
+};
+for (const l in ADD) Object.assign(window.I18N[l], ADD[l]);
+})();

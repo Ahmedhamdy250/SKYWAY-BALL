@@ -530,3 +530,20 @@ id: {
 };
 for (const l in ADD) Object.assign(window.I18N[l], ADD[l]);
 })();
+
+// v1.3 additions: fire mode, coin rain, translated button labels.
+(function(){
+const ADD = {
+en: {fire_title:"Fire mode!", fire_sub:"×2 coins for 10 seconds", fire_meter:"🔥 {n}/20 obstacles in a row", rain_title:"Coin rain!", rain_sub:"Grab as many as you can in 10 seconds", time_left:"{n} s left", legend_rain:"Coin cloud: starts a coin rain", legend_fire:"20 obstacles in a row: fire mode", a_pause:"Pause", a_back:"Back"},
+ar: {fire_title:"وضع النار!", fire_sub:"عملات ×2 لمدة 10 ثوانٍ", fire_meter:"🔥 {n}/20 عائقًا متتاليًا", rain_title:"مطر العملات!", rain_sub:"اجمع أكبر عدد في 10 ثوانٍ", time_left:"متبقٍ {n} ث", legend_rain:"سحابة العملات: تبدأ مطر العملات", legend_fire:"20 عائقًا متتاليًا: وضع النار", a_pause:"إيقاف مؤقت", a_back:"رجوع"},
+zh: {fire_title:"火焰模式！", fire_sub:"10 秒内金币 ×2", fire_meter:"🔥 连续 {n}/20 个障碍", rain_title:"金币雨！", rain_sub:"10 秒内尽量多抢金币", time_left:"剩余 {n} 秒", legend_rain:"金币云：开启金币雨", legend_fire:"连续越过 20 个障碍：火焰模式", a_pause:"暂停", a_back:"返回"},
+hi: {fire_title:"फ़ायर मोड!", fire_sub:"10 सेकंड तक ×2 सिक्के", fire_meter:"🔥 लगातार {n}/20 बाधाएँ", rain_title:"सिक्कों की बारिश!", rain_sub:"10 सेकंड में जितने हो सकें उतने लें", time_left:"{n} सेकंड बाकी", legend_rain:"सिक्का बादल: सिक्कों की बारिश शुरू", legend_fire:"लगातार 20 बाधाएँ: फ़ायर मोड", a_pause:"रोकें", a_back:"वापस"},
+es: {fire_title:"¡Modo fuego!", fire_sub:"×2 monedas durante 10 segundos", fire_meter:"🔥 {n}/20 obstáculos seguidos", rain_title:"¡Lluvia de monedas!", rain_sub:"Atrapa todas las que puedas en 10 segundos", time_left:"Quedan {n} s", legend_rain:"Nube de monedas: lluvia de monedas", legend_fire:"20 obstáculos seguidos: modo fuego", a_pause:"Pausa", a_back:"Atrás"},
+fr: {fire_title:"Mode feu !", fire_sub:"×2 pièces pendant 10 secondes", fire_meter:"🔥 {n}/20 obstacles d'affilée", rain_title:"Pluie de pièces !", rain_sub:"Attrape-en un max en 10 secondes", time_left:"Encore {n} s", legend_rain:"Nuage de pièces : pluie de pièces", legend_fire:"20 obstacles d'affilée : mode feu", a_pause:"Pause", a_back:"Retour"},
+bn: {fire_title:"ফায়ার মোড!", fire_sub:"১০ সেকেন্ড ×২ কয়েন", fire_meter:"🔥 টানা {n}/20 বাধা", rain_title:"কয়েন বৃষ্টি!", rain_sub:"১০ সেকেন্ডে যত পারেন ধরুন", time_left:"{n} সেকেন্ড বাকি", legend_rain:"কয়েন মেঘ: কয়েন বৃষ্টি শুরু", legend_fire:"টানা ২০ বাধা: ফায়ার মোড", a_pause:"বিরতি", a_back:"ফিরে যান"},
+pt: {fire_title:"Modo fogo!", fire_sub:"×2 moedas por 10 segundos", fire_meter:"🔥 {n}/20 obstáculos seguidos", rain_title:"Chuva de moedas!", rain_sub:"Pegue o máximo em 10 segundos", time_left:"Faltam {n} s", legend_rain:"Nuvem de moedas: chuva de moedas", legend_fire:"20 obstáculos seguidos: modo fogo", a_pause:"Pausar", a_back:"Voltar"},
+ru: {fire_title:"Режим огня!", fire_sub:"×2 монеты на 10 секунд", fire_meter:"🔥 {n}/20 препятствий подряд", rain_title:"Монетный дождь!", rain_sub:"Соберите как можно больше за 10 секунд", time_left:"Осталось {n} с", legend_rain:"Облако монет: монетный дождь", legend_fire:"20 препятствий подряд: режим огня", a_pause:"Пауза", a_back:"Назад"},
+id: {fire_title:"Mode api!", fire_sub:"×2 koin selama 10 detik", fire_meter:"🔥 {n}/20 rintangan berturut-turut", rain_title:"Hujan koin!", rain_sub:"Ambil sebanyak mungkin dalam 10 detik", time_left:"Sisa {n} dtk", legend_rain:"Awan koin: hujan koin", legend_fire:"20 rintangan berturut-turut: mode api", a_pause:"Jeda", a_back:"Kembali"}
+};
+for (const l in ADD) Object.assign(window.I18N[l], ADD[l]);
+})();

@@ -199,8 +199,29 @@ img.swatch{background:none;box-shadow:none}
 .item small.perk{color:var(--mint-deep);font-weight:700}
 :root[data-ui="dark"] .item small.perk{color:var(--mint)}
 .offline{z-index:25}
+.vig{position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;transition:opacity .4s}
+.vig.on{opacity:1}
+#vigFire{background:radial-gradient(ellipse at 50% 55%,transparent 45%,rgba(255,110,20,.5) 85%,rgba(255,60,0,.72))}
+#vigGold{background:radial-gradient(ellipse at 50% 50%,transparent 50%,rgba(255,200,40,.42) 88%,rgba(255,170,0,.58))}
+.fx-banner{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 120px);transform:translateX(-50%);z-index:4;display:flex;flex-direction:column;align-items:center;gap:6px;
+  pointer-events:none;opacity:0;width:max-content;max-width:calc(100% - 32px)}
+.fx-banner.show{animation:bannerIn 2.2s ease both}
+@keyframes bannerIn{0%{opacity:0;transform:translateX(-50%) scale(.5) rotate(-6deg)}12%{opacity:1;transform:translateX(-50%) scale(1.08) rotate(-3deg)}20%{transform:translateX(-50%) scale(1) rotate(-3deg)}80%{opacity:1}100%{opacity:0;transform:translateX(-50%) scale(1) rotate(-3deg)}}
+.fx-title{font-weight:800;font-size:2.7rem;line-height:1.1;text-align:center;-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(2.5px 0 0 #14204a) drop-shadow(-2.5px 0 0 #14204a) drop-shadow(0 2.5px 0 #14204a) drop-shadow(0 -2.5px 0 #14204a) drop-shadow(0 6px 0 rgba(20,32,74,.45))}
+.fx-title.fire{background-image:linear-gradient(#fff3a6,#ffc531 40%,#ff5a1f)}
+.fx-title.gold{background-image:linear-gradient(#ffffff,#ffe066 45%,#f2a900)}
+.fx-sub{background:#14204a;color:#fff;font-weight:800;font-size:1rem;padding:3px 14px;border-radius:999px;box-shadow:0 4px 0 rgba(0,0,0,.25);text-align:center}
+.fx-meter{position:fixed;left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 18px);
+  z-index:3;height:22px;border-radius:999px;background:rgba(20,32,74,.5);box-shadow:0 4px 0 rgba(0,0,0,.18);overflow:hidden;pointer-events:none}
+.fx-meter i{position:absolute;inset-block:4px;inset-inline-start:4px;width:0;border-radius:999px;background:linear-gradient(90deg,#ffc531,#ff5a1f);transition:width .15s}
+.fx-meter.gold i{background:linear-gradient(90deg,#fff3a6,#f2a900)}
+.fx-meter.idle i{opacity:.75}
+.fx-meter span{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:800;font-size:.85rem;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.sw.rain{background:radial-gradient(circle at 50% 70%,#ffc531 30%,transparent 32%),radial-gradient(circle at 35% 35%,#fff 32%,transparent 34%),radial-gradient(circle at 65% 35%,#fff 32%,transparent 34%);border-radius:0}
+.sw.fire{background:radial-gradient(circle at 50% 60%,#ffc531,#ff5a1f 60%,transparent 62%)}
 @media (max-width:380px){.menu-grid .btn:nth-child(-n+2){font-size:1.15rem}.tabs button{font-size:.8rem}}
-@media (prefers-reduced-motion:reduce){.btn,.toast,.switch::after,.msg,.boot{transition:none}.speedlines.on,.boot img{animation:none}}
+@media (prefers-reduced-motion:reduce){.btn,.toast,.switch::after,.msg,.boot,.vig{transition:none}.speedlines.on,.boot img{animation:none}.fx-banner.show{animation-duration:.01s}}
 </style>
 </head>
 <body>
@@ -209,6 +230,10 @@ img.swatch{background:none;box-shadow:none}
 <div class="fx speedlines" id="speed"></div>
 <div class="fx flash" id="flash"></div>
 <div class="toast" id="toast" data-i18n="boost"></div>
+<div class="vig" id="vigFire"></div>
+<div class="vig" id="vigGold"></div>
+<div class="fx-banner" id="fxBanner"><div class="fx-title" id="fxTitle"></div><div class="fx-sub" id="fxSub"></div></div>
+<div class="fx-meter" id="fxMeter" hidden><i id="fxFill"></i><span id="fxLabel"></span></div>
 
 <div class="wallet" id="wallet">
   <div class="pill vip-pill" id="vipBadge" hidden>VIP</div>
@@ -218,7 +243,7 @@ img.swatch{background:none;box-shadow:none}
 
 <div class="hud" id="hud" hidden>
   <div class="hud-row">
-    <button class="icon-btn" id="pauseBtn" aria-label="Pause">II</button>
+    <button class="icon-btn" id="pauseBtn" data-i18n-aria="a_pause">II</button>
     <div class="pill"><span class="coin"></span><span id="coins">0</span></div>
     <div class="pill" id="shieldPill" hidden>🛡️<span id="shieldN">0</span></div>
     <div class="pill" id="magnetPill" hidden>🧲<span id="magnetT">0</span></div>
@@ -246,6 +271,8 @@ img.swatch{background:none;box-shadow:none}
         <div><span class="sw block"></span><span data-i18n="legend_box"></span></div>
         <div><span class="sw pad"></span><span data-i18n="legend_pad"></span></div>
         <div><span class="sw mag"></span><span data-i18n="legend_magnet"></span></div>
+        <div class="wide"><span class="sw rain"></span><span data-i18n="legend_rain"></span></div>
+        <div class="wide"><span class="sw fire"></span><span data-i18n="legend_fire"></span></div>
         <div class="wide"><span class="sw edge"></span><span data-i18n="legend_edge"></span></div>
         <div class="wide"><span class="sw gate"></span><span data-i18n="legend_gate"></span></div>
       </div>
@@ -258,14 +285,14 @@ img.swatch{background:none;box-shadow:none}
 
 <div class="overlay" id="levels" hidden>
   <div class="card">
-    <div class="card-head"><button class="icon-btn back" id="levelsBack" aria-label="Back">←</button><h2 data-i18n="levels_title"></h2><span class="side" id="starTotal"></span></div>
+    <div class="card-head"><button class="icon-btn back" id="levelsBack" data-i18n-aria="a_back">←</button><h2 data-i18n="levels_title"></h2><span class="side" id="starTotal"></span></div>
     <div class="level-grid" id="levelGrid"></div>
   </div>
 </div>
 
 <div class="overlay" id="shop" hidden>
   <div class="card">
-    <div class="card-head"><button class="icon-btn back" id="shopBack" aria-label="Back">←</button><h2 data-i18n="shop"></h2><span class="side"></span></div>
+    <div class="card-head"><button class="icon-btn back" id="shopBack" data-i18n-aria="a_back">←</button><h2 data-i18n="shop"></h2><span class="side"></span></div>
     <div class="tabs" role="tablist" id="tabs">
       <button role="tab" data-tab="balls" data-i18n="shop_balls"></button>
       <button role="tab" data-tab="power" data-i18n="shop_power"></button>
@@ -434,6 +461,7 @@ function applyLang(){
   document.documentElement.lang = lang;
   document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   document.querySelectorAll('[data-i18n]').forEach(e => { e.textContent = t(e.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-aria]').forEach(e => e.setAttribute('aria-label', t(e.dataset.i18nAria)));
   $('bestMenu').textContent = fmt(save.best);
 }
 
@@ -691,10 +719,12 @@ const magMat = new THREE.MeshLambertMaterial({color:0xe8453c, emissive:0x401010}
 const magTipMat = new THREE.MeshLambertMaterial({color:0xdfe4ee, emissive:0x303030});
 const checkerMat = new THREE.MeshLambertMaterial({map:checkerTexture(), emissive:0x222222, side:THREE.DoubleSide});
 const postMat = new THREE.MeshLambertMaterial({color:0xff4f7b});
+const cloudPickMat = new THREE.MeshLambertMaterial({color:0xffffff, emissive:0x667788});
 const C = {wallA:new THREE.Color(), wallB:new THREE.Color(), wallTop:new THREE.Color(), wallOut:new THREE.Color(), side:new THREE.Color(), under:new THREE.Color()};
 
 /* shared geometries */
 const unitBox = new THREE.BoxGeometry(1,1,1);
+const cloudGeo = new THREE.SphereGeometry(1,10,8);
 const coinGeo = new THREE.CylinderGeometry(0.55,0.55,0.14,24); coinGeo.rotateX(Math.PI/2);
 const padGeo = new THREE.PlaneGeometry(2.3,2.9); padGeo.rotateX(-Math.PI/2);
 const pillarGeo = new THREE.CylinderGeometry(0.45,0.6,1,8); pillarGeo.translate(0,-0.5,0);
@@ -702,7 +732,7 @@ const magGeo = new THREE.TorusGeometry(0.4,0.15,8,18,Math.PI); magGeo.rotateZ(Ma
 
 /* ---------- track generation ---------- */
 const R_BALL = 0.7, WALL_H = 0.9, WALL_T = 0.45, SKIRT = 1.0, CH = 50, WATER_Y = -9, LEVELS = 15;
-let T, curv, targetCurv, secLeft, secIdx, cur, pending;
+let T, curv, targetCurv, secLeft, secIdx, cur, pending, grpId = 0;
 let mode = 'endless', level = 0, levelD = 0, finishS = Infinity, levelCoinTotal = 0;
 let rng = Math.random; // seeded per level so every level has a fixed layout
 const grand = (a,b) => a + rng()*(b-a);
@@ -714,7 +744,7 @@ function resetTrack(){
   T = {x:[0], z:[0], h:[0], w:[4.2], wl:[1], wr:[1]};
   curv = 0; targetCurv = 0; secLeft = 0; secIdx = 0;
   cur = {tw:4.2, wl:1, wr:1, start:0};
-  pending = new Map(); levelCoinTotal = 0;
+  pending = new Map(); levelCoinTotal = 0; grpId = 0;
 }
 function genTo(n){
   while(T.x.length <= n){
@@ -765,12 +795,14 @@ function newSection(i){
     k += used + 11 - 5*d;
   }
 }
-function block(i,u,hu,hs,h,extra){addItem(Object.assign({type:'block', i, u, hu, hs, h, mat:blockMats[Math.floor(Math.random()*blockMats.length)]}, extra||{}));}
+function block(i,u,hu,hs,h,extra){addItem(Object.assign({type:'block', i, u, hu, hs, h, grp:++grpId, mat:blockMats[Math.floor(Math.random()*blockMats.length)]}, extra||{}));}
 function coin(i,u,hy){ addItem({type:'coin', i, u, hy:hy||1.05}); if(i < finishS) levelCoinTotal++; }
 function coinsLine(k,W){
   const n = 8, wave = rng() < 0.5, ph = grand(0,6), amp = (W-1)*grand(0.5,1), c = wave ? 0 : grand(-1,1)*(W-1);
   let extra = 0;
-  if(rng() < 0.14){ addItem({type:'magnet', i:k, u:wave ? 0 : c, hy:1.1}); extra = 4; }
+  const pick = rng();
+  if(pick < 0.14){ addItem({type:'magnet', i:k, u:wave ? 0 : c, hy:1.1}); extra = 4; }
+  else if(pick < 0.21){ addItem({type:'rain', i:k, u:wave ? 0 : c, hy:1.3}); extra = 4; }
   for(let j=0;j<n;j++) coin(k + extra + j*2.5, wave ? amp*Math.sin(j*0.6+ph) : c);
   return n*2.5 + extra;
 }
@@ -800,8 +832,9 @@ function slalom(k,W){
 function gate(k,W){
   const gu = grand(-1,1)*(W-1.5), h = 2.6;
   const L0 = -W-0.3, L1 = gu-1.35, R0 = gu+1.35, R1 = W+0.3;
-  if(L1 - L0 > 0.3) block(k, (L0+L1)/2, (L1-L0)/2, 0.7, h, {mat:gateMat});
-  if(R1 - R0 > 0.3) block(k, (R0+R1)/2, (R1-R0)/2, 0.7, h, {mat:gateMat});
+  const g = ++grpId;
+  if(L1 - L0 > 0.3) block(k, (L0+L1)/2, (L1-L0)/2, 0.7, h, {mat:gateMat, grp:g});
+  if(R1 - R0 > 0.3) block(k, (R0+R1)/2, (R1-R0)/2, 0.7, h, {mat:gateMat, grp:g});
   [-6,-3,0,3].forEach(o => coin(k+o, gu));
   return 6;
 }
@@ -935,6 +968,12 @@ function makeItemMesh(it){
     for(const x of [-0.4,0.4]){ const tip = new THREE.Mesh(unitBox, magTipMat); tip.scale.set(0.3,0.22,0.3); tip.position.set(x,0.12,0); g.add(tip); }
     g.scale.setScalar(1.3); return g;
   }
+  if(it.type === 'rain'){
+    const g = new THREE.Group();
+    [[-0.38,0.1,0.32],[0,0.22,0.42],[0.38,0.1,0.32]].forEach(([x,y,r]) => { const b = new THREE.Mesh(cloudGeo, cloudPickMat); b.position.set(x,y,0); b.scale.setScalar(r); g.add(b); });
+    for(const x of [-0.3,0.3]){ const c = new THREE.Mesh(coinGeo, [coinSide, coinFace, coinFace]); c.scale.setScalar(0.45); c.position.set(x,-0.4,0); g.add(c); }
+    return g;
+  }
   if(it.type === 'finish'){
     const g = new THREE.Group(), w = it.base.w + 0.75;
     for(const x of [-w, w]){ const p = new THREE.Mesh(unitBox, postMat); p.scale.set(0.45,3.6,0.45); p.position.set(x,1.8,0); g.add(p); }
@@ -946,7 +985,7 @@ function makeItemMesh(it){
 }
 function placeItem(it){
   const f = it.base, cs = Math.cos(f.h), sn = Math.sin(f.h);
-  const y = it.type==='block' ? it.h/2 : (it.type==='coin' || it.type==='magnet') ? it.hy : 0.03;
+  const y = it.type==='block' ? it.h/2 : (it.type==='coin' || it.type==='magnet' || it.type==='rain') ? it.hy : 0.03;
   it.mesh.position.set(f.x - cs*it.u, f.y + (it.type==='finish' ? 0 : y), f.z + sn*it.u);
   it.mesh.rotation.y = f.h;
 }
@@ -961,13 +1000,14 @@ const ball = new THREE.Mesh(new THREE.SphereGeometry(R_BALL, 40, 24), new THREE.
 scene.add(ball);
 const shieldMesh = new THREE.Mesh(new THREE.SphereGeometry(R_BALL*1.4, 24, 16), new THREE.MeshBasicMaterial({color:0x7fe3ff, transparent:true, opacity:.22, depthWrite:false}));
 scene.add(shieldMesh);
+const fireAura = new THREE.Mesh(new THREE.SphereGeometry(R_BALL*1.35, 24, 16), new THREE.MeshBasicMaterial({color:0xff5a1f, transparent:true, opacity:.45, blending:THREE.AdditiveBlending, depthWrite:false}));
+fireAura.visible = false; scene.add(fireAura);
 const shadow = new THREE.Mesh(new THREE.PlaneGeometry(2,2), new THREE.MeshBasicMaterial({map:shadowTexture(), transparent:true, depthWrite:false}));
 shadow.rotation.x = -Math.PI/2; scene.add(shadow);
 const WSIZE = 900, WREP = 70; let waterTex = null;
 const water = new THREE.Mesh(new THREE.PlaneGeometry(WSIZE, WSIZE), new THREE.MeshLambertMaterial());
 water.rotation.x = -Math.PI/2; water.position.y = WATER_Y; scene.add(water);
 const cloudMat = new THREE.MeshLambertMaterial();
-const cloudGeo = new THREE.SphereGeometry(1,10,8);
 const clouds = [];
 for(let i=0;i<10;i++){
   const g = new THREE.Group();
@@ -1010,7 +1050,7 @@ applyTheme(); applyBall();
 const parts = [];
 {
   const pg = new THREE.OctahedronGeometry(0.13);
-  for(let i=0;i<170;i++){const m=new THREE.Mesh(pg, new THREE.MeshBasicMaterial({color:0xffe066})); m.visible=false; scene.add(m); parts.push({m, v:new THREE.Vector3(), life:0, max:1, sz:1, g:14});}
+  for(let i=0;i<260;i++){const m=new THREE.Mesh(pg, new THREE.MeshBasicMaterial({color:0xffe066})); m.visible=false; scene.add(m); parts.push({m, v:new THREE.Vector3(), life:0, max:1, sz:1, g:14});}
 }
 function burst(pos, color=0xffe066, n=10, spd=4, up0=2, up1=6, life=0.55, sz=1, g=14){
   let k = 0;
@@ -1201,6 +1241,26 @@ let baseFov = 62;
 let fallV = new THREE.Vector3(), endT = 0, shake = 0, endReason = '', splashed = false;
 let runCoins = 0, runTime = 0, shields = 0, magnetT = 0, invuln = 0, continued = false, rewardedThisRun = false, lastEarned = 0, doubled = false, runMult = 1, trailAcc = 0;
 let pendingStart = null, readyPick = {};
+/* fire mode: 20 obstacles in a row -> 10 s of double coins. coin rain: 10 s of falling coins */
+const FIRE_NEED = 20, FX_TIME = 10;
+let streak = 0, lastGrp = 0, fireT = 0, rainT = 0, rainAcc = 0, flameAcc = 0, rainCoins = [];
+function showBanner(kind, title, sub){
+  const b = $('fxBanner'), ti = $('fxTitle');
+  ti.textContent = title; ti.className = 'fx-title ' + kind; $('fxSub').textContent = sub;
+  b.classList.remove('show'); void b.offsetWidth; b.classList.add('show');
+}
+function startFire(){
+  fireT = FX_TIME; streak = 0;
+  showBanner('fire', '🔥 ' + t('fire_title'), t('fire_sub'));
+  tone(200, 900, 0.5, 'sawtooth', 0.07); tone(400, 1400, 0.35, 'triangle', 0.08, 0.1); haptic('boost');
+}
+function startRain(){
+  rainT = FX_TIME; rainAcc = 0;
+  showBanner('gold', t('rain_title') + ' 💰', t('rain_sub'));
+  [880,1046,1318].forEach((f,i) => tone(f, f*1.2, 0.15, 'sine', 0.08, i*0.07)); haptic('boost');
+}
+function clearRain(){ for(const rc of rainCoins) scene.remove(rc.mesh); rainCoins = []; }
+function breakStreak(){ streak = 0; }
 function jump(){ if(state === 'play') jumpBuf = 0.15; }
 
 function resetWorld(){
@@ -1211,6 +1271,7 @@ function resetWorld(){
   resetTrack();
   if(mode === 'level') addItem({type:'finish', i:finishS, u:0});
   ball.visible = true; s = 4; u = 0; targetU = 0; jumpY = 0; vy = 0; jumpBuf = 0; speed = 0; boostT = 0; shake = 0; magnetT = 0; invuln = 0;
+  streak = 0; lastGrp = 0; fireT = 0; rainT = 0; clearRain(); $('fxBanner').classList.remove('show');
   ball.quaternion.identity();
   ensureChunks();
   const f = fr(s); camH = f.h; placeCamera(f, 1, 0);
@@ -1297,7 +1358,7 @@ function prepare(){
 }
 
 function endGame(reason){
-  state = reason; endT = 0; endReason = reason; splashed = false;
+  state = reason; endT = 0; endReason = reason; splashed = false; fireT = 0; rainT = 0;
   $('speed').classList.remove('on');
   if(reason === 'crash'){
     tone(180, 50, 0.4, 'square', 0.15); shake = 0.5; flash(); haptic('crash');
@@ -1333,7 +1394,7 @@ function revive(){
   continued = true; state = 'play'; showScreen(null); showHud();
   ball.visible = true;
   if(endReason === 'fall'){ u = 0; targetU = 0; }
-  jumpY = 0; vy = 0; invuln = 2.5; speed = Math.max(8, speed*0.6);
+  jumpY = 0; vy = 0; invuln = 2.5; speed = Math.max(8, speed*0.6); breakStreak();
   for(const it of act) if(it.type === 'block' && it.i > s - 2 && it.i < s + 9){ it.alive = false; it.mesh.visible = false; }
   tone(400, 900, 0.25, 'triangle', 0.1); last = performance.now();
 }
@@ -1691,7 +1752,7 @@ window.addEventListener('keyup', e => { keys[e.code] = false; });
 /* ---------- update ---------- */
 const axR = new THREE.Vector3(), axF = new THREE.Vector3(), q = new THREE.Quaternion();
 function collectCoin(it){
-  it.alive = false; it.mesh.visible = false; runCoins++; burst(it.mesh.position);
+  it.alive = false; it.mesh.visible = false; runCoins += fireT > 0 ? 2 : 1; burst(it.mesh.position, fireT > 0 ? 0xffa53a : 0xffe066);
   tone(880 + (runCoins % 5)*60, 1500 + (runCoins % 5)*60, 0.12, 'sine', 0.1); haptic('coin');
 }
 function rollBall(f, ds, du){
@@ -1727,7 +1788,7 @@ function update(dt){
     }
     if(hit && invuln > 0) hit = null;
     if(hit && shields > 0){
-      shields--; invuln = 1.2; hit.alive = false; hit.mesh.visible = false;
+      shields--; invuln = 1.2; hit.alive = false; hit.mesh.visible = false; breakStreak();
       burst(hit.mesh.position, 0x7fe3ff, 20, 6, 1, 6, 0.7, 1.4); tone(300, 1200, 0.25, 'triangle', 0.12); haptic('land'); shake = 0.25;
       hit = null;
     }
@@ -1758,6 +1819,10 @@ function update(dt){
           it.alive = false; it.mesh.visible = false; magnetT = UPG.magnet.val(save.upg.magnet);
           burst(it.mesh.position, 0xe8453c, 12, 4, 1, 5, 0.6, 1.1); tone(500, 1000, 0.2, 'square', 0.06); haptic('boost');
         }
+      } else if(it.type === 'rain'){
+        if(Math.abs(it.i - s) < 1.3 && Math.abs(it.u - u) < 1.4 && jumpY < 1.8){
+          it.alive = false; it.mesh.visible = false; burst(it.mesh.position, 0xffffff, 14, 4, 1, 5, 0.6, 1.1); startRain();
+        }
       } else if(it.type === 'pad'){
         if(jumpY < 0.5 && Math.abs(it.i - s) < 1.5 && Math.abs(it.u - u) < 1.6){ it.alive = false; boostT = 1.8; toast(); tone(300, 900, 0.35, 'sawtooth', 0.06); haptic('boost'); burst(it.mesh.position, 0x38e07b, 14, 4, 1, 5, 0.6, 1.1); }
       }
@@ -1765,12 +1830,42 @@ function update(dt){
     if(state === 'play' && offEdge && jumpY <= 0){
       if(shields > 0 && save.upg.shield >= 2){
         // shield level 2+: bounce back onto the track instead of falling
-        shields--; u = 0; targetU = 0; jumpY = 0.01; vy = 7; invuln = 1.2; shake = 0.25;
+        shields--; u = 0; targetU = 0; jumpY = 0.01; vy = 7; invuln = 1.2; shake = 0.25; breakStreak();
         burst(ball.position, 0x7fe3ff, 20, 5, 1, 6, 0.7, 1.3); tone(300, 1200, 0.25, 'triangle', 0.12); haptic('land');
       } else {
         fallV.set(axF.x*speed + axR.x*du/dt*0.5, Math.min(vy, 0), axF.z*speed + axR.z*du/dt*0.5);
         endGame('fall');
       }
+    }
+    if(state === 'play'){
+      // count obstacles passed without a hit; 20 in a row starts fire mode
+      for(const it of act){
+        if(it.type !== 'block' || it.passed || !it.alive || it.i + it.hs > s - R_BALL) continue;
+        it.passed = true;
+        if(it.grp !== lastGrp){ lastGrp = it.grp; if(fireT <= 0){ streak++; if(streak >= FIRE_NEED) startFire(); } }
+      }
+      fireT = Math.max(0, fireT - dt);
+      if(rainT > 0){
+        rainT = Math.max(0, rainT - dt); rainAcc += dt;
+        while(rainAcc > 0.09){
+          rainAcc -= 0.09;
+          const ri = s + rand(10, 34), rf = fr(ri), ru = rand(-rf.w + 0.8, rf.w - 0.8);
+          const m = new THREE.Mesh(coinGeo, [coinSide, coinFace, coinFace]); scene.add(m);
+          rainCoins.push({type:'coin', i:ri, u:ru, hy:1.05, fall:rand(6,14), base:rf, mesh:m, alive:true, spin:rand(0,6)});
+        }
+      }
+      for(const rc of rainCoins){
+        if(!rc.alive) continue;
+        rc.fall = Math.max(0, rc.fall - dt*10);
+        const f2 = rc.base, c2 = Math.cos(f2.h), s2 = Math.sin(f2.h);
+        rc.mesh.position.set(f2.x - c2*rc.u, f2.y + rc.hy + rc.fall, f2.z + s2*rc.u);
+        rc.mesh.rotation.set(0.2, f2.h + time*4 + rc.spin, 0);
+        const near = rc.fall < 1.5 && Math.abs(rc.i - s) < 1.3 && Math.abs(rc.u - u) < 1.3;
+        const pulled = magnetT > 0 && rc.fall < 3 && rc.i - s > -1 && rc.i - s < 5 + save.upg.magnet && Math.abs(rc.u - u) < magnetReach();
+        if(near || pulled) collectCoin(rc);
+        else if(rc.i < s - 3) rc.alive = false;
+      }
+      if(rainCoins.some(rc => !rc.alive)){ for(const rc of rainCoins) if(!rc.alive) scene.remove(rc.mesh); rainCoins = rainCoins.filter(rc => rc.alive); }
     }
     if(state === 'play' && mode === 'level' && s >= finishS){
       state = 'done'; endT = 0; $('speed').classList.remove('on'); fanfare(); haptic('boost');
@@ -1812,6 +1907,29 @@ function update(dt){
     camera.position.y += Math.sin(time*0.8)*0.15;
   }
 
+  // fire mode flames, screen glows and the bottom meter
+  const playing = state === 'play' || state === 'paused';
+  fireAura.visible = fireT > 0 && playing && ball.visible;
+  if(fireAura.visible){
+    fireAura.position.copy(ball.position); fireAura.scale.setScalar(1 + Math.random()*0.1);
+    flameAcc += dt;
+    while(flameAcc > 0.02){
+      flameAcc -= 0.02;
+      const a = Math.random()*Math.PI*2, r = 0.5 + Math.random()*0.3;
+      fxPos.set(ball.position.x + Math.cos(a)*r, ball.position.y + Math.random()*0.4, ball.position.z + Math.sin(a)*r);
+      burst(fxPos, ['#ff2a00','#ff5a1f','#ff8a1f','#ffc531','#fff3a6'][Math.floor(Math.random()*5)], 1, 0.4, 2.5, 5, 0.4, 1.8, -4);
+    }
+  }
+  $('vigFire').classList.toggle('on', fireT > 0 && playing);
+  $('vigGold').classList.toggle('on', rainT > 0 && playing);
+  const meter = $('fxMeter');
+  meter.hidden = !(state === 'play' && (fireT > 0 || rainT > 0 || streak > 0));
+  if(!meter.hidden){
+    if(fireT > 0){ meter.className = 'fx-meter'; $('fxFill').style.width = `calc(${fireT/FX_TIME*100}% - 8px)`; $('fxLabel').textContent = '🔥 ' + t('time_left', {n: Math.ceil(fireT)}); }
+    else if(rainT > 0){ meter.className = 'fx-meter gold'; $('fxFill').style.width = `calc(${rainT/FX_TIME*100}% - 8px)`; $('fxLabel').textContent = '💰 ' + t('time_left', {n: Math.ceil(rainT)}); }
+    else { meter.className = 'fx-meter idle'; $('fxFill').style.width = `calc(${streak/FIRE_NEED*100}% - 8px)`; $('fxLabel').textContent = t('fire_meter', {n: streak}); }
+  }
+
   // trail behind the ball
   const tr = TRAILS[save.trail];
   if(tr.colors && (state === 'play' || state === 'done') && ball.visible){
@@ -1836,6 +1954,7 @@ function update(dt){
   for(const it of act){
     if(!it.alive && it.type !== 'pad') continue;
     if(it.type === 'coin'){ it.mesh.rotation.y = it.base.h + time*3; it.mesh.position.y = it.base.y + it.hy + Math.sin(time*4 + it.i)*0.12; }
+    else if(it.type === 'rain'){ it.mesh.rotation.y = it.base.h + Math.sin(time*2)*0.4; it.mesh.position.y = it.base.y + it.hy + Math.sin(time*3 + it.i)*0.15; }
     else if(it.type === 'magnet'){ it.mesh.rotation.y = it.base.h + time*2.5; it.mesh.position.y = it.base.y + it.hy + Math.sin(time*4 + it.i)*0.15; }
     else if(it.mover){ it.u = it.amp*Math.sin(time*it.sp + it.ph); placeItem(it); }
   }

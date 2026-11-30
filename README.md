@@ -86,6 +86,12 @@ npx cap sync
 - مشروع Firebase المنفصل للعبة: `skyway-ball`.
 - ملف `android/app/google-services.json` ومفتاح التوقيع `android/keystore/` و `android/keystore.properties` **لا تُرفع على GitHub** لأن المستودع عام. احتفظ بنسخة منها في مكان آمن.
 
+### حفظ التقدّم على الحساب (Firestore)
+- تقدّم اللاعب (العملات والجواهر والكرات والترقيات والنجوم والإعدادات) يُحفظ في `players/{uid}` في Firestore، ويرجع عند تسجيل الدخول من أي هاتف.
+- أول تسجيل دخول على هاتف عليه تقدّم قديم: التقدّم ينتقل للحساب. تسجيل الخروج يمسح التقدّم من الهاتف فقط.
+- قواعد الحماية في `firestore.rules`، وتُلصق في Firebase ← Firestore ← Rules.
+- ملحوظة: العملات والجواهر ما زال يكتبها التطبيق نفسه؛ التحقق منها على السيرفر (Cloud Functions) خطوة لاحقة.
+
 ### Codemagic
 ملف `codemagic.yaml` فيه مساران:
 - **SKYWAY BALL - Android APK:** يبني ملف APK جاهزًا للتثبيت. يحتاج مجموعة متغيرات باسم `skyway_secrets` في Codemagic فيها:

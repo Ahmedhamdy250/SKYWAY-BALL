@@ -463,19 +463,28 @@ const platform = isNative ? CAP.getPlatform() : 'web';
 const SET_KEY = 'skywayBallSettings', SAVE_KEY = 'skywayBallSave';
 function load(key){ try { return JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch(e){ return {}; } }
 const settings = Object.assign({theme:'day', sfx:true, vib:true, lang:''}, load(SET_KEY));
-const save = Object.assign({coins:0, gems:0, balls:['classic'], ball:'classic', upg:{magnet:0, shield:0, mult:0}, stars:{},
+const SAVE_DEFAULTS = () => ({coins:0, gems:0, balls:['classic'], ball:'classic', upg:{magnet:0, shield:0, mult:0}, stars:{},
   runs:0, sinceInter:0, lastInter:0, freeDay:'', freeCount:0, freeGemDay:'', freeGemCount:0, noAds:false, starter:false, starterGranted:false,
-  vip:false, gemDay:'', best:0, tx:[], trails:['none'], trail:'none', boosts:{}, unlockedLv:[], lastDaily:0, worldDone:false, lastSpin:0, adSpinDay:''}, load(SAVE_KEY));
-save.upg = Object.assign({magnet:0, shield:0, mult:0}, save.upg);
-save.boosts = Object.assign({headstart:0, shield1:0, magnet1:0, double:0}, save.boosts);
-{ // balls renamed in v1.2
-  const LEGACY = {violet:'galaxy', night:'neon'};
-  save.balls = [...new Set(save.balls.map(b => LEGACY[b] || b))];
+  vip:false, gemDay:'', best:0, tx:[], trails:['none'], trail:'none', boosts:{}, unlockedLv:[], lastDaily:0, worldDone:false, lastSpin:0, adSpinDay:''});
+const save = Object.assign(SAVE_DEFAULTS(), load(SAVE_KEY));
+function normalizeSave(){
+  save.upg = Object.assign({magnet:0, shield:0, mult:0}, save.upg);
+  save.boosts = Object.assign({headstart:0, shield1:0, magnet1:0, double:0}, save.boosts);
+  const LEGACY = {violet:'galaxy', night:'neon'}; // balls renamed in v1.2
+  save.balls = [...new Set((save.balls || ['classic']).map(b => LEGACY[b] || b))];
   if(LEGACY[save.ball]) save.ball = LEGACY[save.ball];
 }
+normalizeSave();
 try { save.best = Math.max(save.best, +localStorage.getItem('skywayBallBest') || 0); } catch(e){}
-function saveSettings(){ try { localStorage.setItem(SET_KEY, JSON.stringify(settings)); } catch(e){} }
-function persist(){ try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch(e){} updateWallet(); }
+function saveSettings(){ try { localStorage.setItem(SET_KEY, JSON.stringify(settings)); } catch(e){} scheduleCloud(); }
+function persist(){
+  if(cloudReady) save.updatedAt = Date.now();
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch(e){}
+  updateWallet(); scheduleCloud();
+}
+/* cloud save: the player's progress lives in Firestore under players/{uid} (app only) */
+let cloudReady = false, cloudTimer = null;
+function scheduleCloud(){ if(!cloudReady) return; clearTimeout(cloudTimer); cloudTimer = setTimeout(cloudPush, 2500); }
 const today = () => new Date().toISOString().slice(0,10);
 const isVip = () => !!save.vip;
 
@@ -2114,18 +2123,69 @@ $('googleBtn').onclick = async () => {
   try {
     const r = await FA.signInWithGoogle();
     player = (r && r.user) || null;
-    if(player){ fanfare(); showScreen('menu'); maybeDaily(); updateWheelUI(); }
+    if(player){ await cloudSync(); fanfare(); showScreen('menu'); maybeDaily(); updateWheelUI(); }
     else note(t('login_err'));
   } catch(e){ note(t('login_err')); }
   b.disabled = false;
 };
+const FS = CAP && CAP.Plugins && CAP.Plugins.FirebaseFirestore;
+const playerDoc = () => `players/${player.uid}`;
+async function cloudPush(){
+  if(!cloudReady || !player || !FS) return;
+  clearTimeout(cloudTimer);
+  try {
+    await FS.setDocument({reference: playerDoc(), data: {
+      save: JSON.parse(JSON.stringify(save)), settings: JSON.parse(JSON.stringify(settings)),
+      name: player.displayName || '', updatedAt: save.updatedAt || Date.now()}});
+  } catch(e){}
+}
+function replaceSave(obj){
+  for(const k of Object.keys(save)) delete save[k];
+  Object.assign(save, SAVE_DEFAULTS(), obj || {}); normalizeSave();
+}
+function refreshAfterLoad(){
+  if(I18N[settings.lang]) lang = settings.lang;
+  if(!THEMES[settings.theme]) settings.theme = 'day';
+  if(!BALLS[save.ball] || !ownsBall(save.ball)) save.ball = 'classic';
+  if(!TRAILS[save.trail] || !ownsTrail(save.trail)) save.trail = 'none';
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); localStorage.setItem(SET_KEY, JSON.stringify(settings)); } catch(e){}
+  applyTheme(); applyBall(); resetWorld(); applyLang(); updateWallet(); updateWheelUI();
+}
+/* after sign-in: load this account's progress, or move this phone's progress into a new account */
+let syncRetry = null;
+async function cloudSync(){
+  if(!player || !FS) return;
+  const uid = player.uid;
+  let remote;
+  try {
+    const r = await Promise.race([FS.getDocument({reference: playerDoc()}), new Promise((_, no) => setTimeout(() => no('timeout'), 8000))]);
+    remote = (r && r.snapshot && r.snapshot.data) || null;
+  } catch(e){
+    clearTimeout(syncRetry); syncRetry = setTimeout(cloudSync, 15000); // try again; pushes wait until this works
+    return;
+  }
+  if(remote && remote.save){
+    if(save.uid !== uid || (remote.updatedAt || 0) > (save.updatedAt || 0)){
+      replaceSave(remote.save); if(remote.settings) Object.assign(settings, remote.settings);
+    }
+  } else if(save.uid && save.uid !== uid){
+    replaceSave({}); // this phone's progress belongs to another account
+  }
+  save.uid = uid; cloudReady = true; save.updatedAt = Date.now();
+  refreshAfterLoad(); cloudPush();
+}
 $('signOutBtn').onclick = async () => {
   click();
+  await cloudPush();
   try { await FA.signOut(); } catch(e){}
-  player = null; showScreen('login');
+  player = null; cloudReady = false; clearTimeout(cloudTimer); clearTimeout(syncRetry);
+  replaceSave({}); refreshAfterLoad();
+  showScreen('login');
 };
+document.addEventListener('visibilitychange', () => { if(document.hidden) cloudPush(); });
 setTimeout(async () => {
   const ok = await checkLogin();
+  if(ok && player) await cloudSync();
   $('boot').classList.add('hide');
   if(ok) maybeDaily(); else showScreen('login');
 }, 1700);

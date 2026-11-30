@@ -1,0 +1,21 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // each player reads and writes only their own document
+    match /players/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['save', 'settings', 'name', 'updatedAt'])
+        && request.resource.data.save is map
+        && request.resource.data.save.coins is number
+        && request.resource.data.save.coins >= 0 && request.resource.data.save.coins < 100000000
+        && request.resource.data.save.gems is number
+        && request.resource.data.save.gems >= 0 && request.resource.data.save.gems < 10000000;
+      allow delete: if false;
+    }
+    // everything else is closed
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -4,9 +4,17 @@ workflows:
     max_build_duration: 30
     instance_type: mac_mini_m2
     environment:
+      groups:
+        - skyway_secrets   # GOOGLE_SERVICES_JSON, SKYWAY_KEYSTORE, SKYWAY_KEYSTORE_PASSWORD (base64 where noted in README)
       node: 20
       java: 17
     scripts:
+      - name: Add Firebase config and signing key
+        script: |
+          echo "$GOOGLE_SERVICES_JSON" | base64 --decode > android/app/google-services.json
+          mkdir -p android/keystore
+          echo "$SKYWAY_KEYSTORE" | base64 --decode > android/keystore/skyway-upload.jks
+          printf 'storeFile=../keystore/skyway-upload.jks\nstorePassword=%s\nkeyAlias=skyway\nkeyPassword=%s\n' "$SKYWAY_KEYSTORE_PASSWORD" "$SKYWAY_KEYSTORE_PASSWORD" > android/keystore.properties
       - name: Install dependencies
         script: npm ci
       - name: Build game files (www/)

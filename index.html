@@ -199,6 +199,9 @@ img.swatch{background:none;box-shadow:none}
 .item small.perk{color:var(--mint-deep);font-weight:700}
 :root[data-ui="dark"] .item small.perk{color:var(--mint)}
 .offline{z-index:25}
+.btn.google{background:#fff;color:#1f1f1f;border:1px solid #dadce0;box-shadow:0 5px 0 rgba(20,32,74,.18);display:flex;align-items:center;justify-content:center;gap:12px;font-size:1.1rem}
+.btn.google svg{width:24px;height:24px;flex:none}
+.account-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.9rem}
 .menu-grid .wide-btn{grid-column:1/-1;position:relative}
 .dot{position:absolute;top:-6px;inset-inline-end:-6px;width:20px;height:20px;border-radius:50%;background:#ff3b30;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.25)}
 .wheel-box{position:relative;width:min(300px,78vw);aspect-ratio:1;margin:4px auto 0}
@@ -322,6 +325,7 @@ img.swatch{background:none;box-shadow:none}
     <select id="langSel"></select>
     <div class="toggle-row"><span id="sfxLbl" data-i18n="sound_fx"></span><button class="switch" id="sfxSw" role="switch" aria-labelledby="sfxLbl"></button></div>
     <div class="toggle-row"><span id="vibLbl" data-i18n="vibration"></span><button class="switch" id="vibSw" role="switch" aria-labelledby="vibLbl"></button></div>
+    <div class="toggle-row" id="accountRow" hidden><span class="account-name" id="accountName"></span><button class="btn small ghost" id="signOutBtn" data-i18n="sign_out"></button></div>
     <button class="btn" id="setDone" data-i18n="done"></button>
   </div>
 </div>
@@ -372,6 +376,16 @@ img.swatch{background:none;box-shadow:none}
     <h1 data-i18n="paused"></h1>
     <button class="btn" id="resumeBtn" data-i18n="resume"></button>
     <button class="btn ghost" id="quitBtn" data-i18n="quit"></button>
+  </div>
+</div>
+
+<div class="overlay" id="login" hidden>
+  <div class="card">
+    <img class="logo" src="logo.png" alt="SKYWAY BALL" width="1200" height="750">
+    <h2 data-i18n="login_title"></h2>
+    <p data-i18n="login_text"></p>
+    <button class="btn google" id="googleBtn"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.2l7.9 6.2C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C1 16.6 0 20.2 0 24s1 7.4 2.7 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.1 1.4-4.9 2.3-8.2 2.3-6.2 0-11.5-4.2-13.4-9.9l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg><span data-i18n="login_google"></span></button>
+    <div class="fine" data-i18n="login_fine"></div>
   </div>
 </div>
 
@@ -1368,7 +1382,7 @@ function updateWallet(){
 }
 
 /* ---------- screens ---------- */
-const OVERLAYS = ['menu','levels','shop','settings','offer','over','win','paused','daily','ready','unlockDlg','exitDlg','wheel'];
+const OVERLAYS = ['menu','levels','shop','settings','offer','over','win','paused','daily','ready','unlockDlg','exitDlg','wheel','login'];
 function showScreen(id){
   OVERLAYS.forEach(o => { $(o).hidden = o !== id; });
   $('wallet').hidden = !['menu','levels','shop','over','win','wheel'].includes(id);
@@ -1406,6 +1420,7 @@ const unlocked = n => n === 1 || (save.stars[n-1] || 0) > 0 || save.unlockedLv.i
 function usableBoosts(){ return Object.keys(BOOSTS).filter(k => save.boosts[k] > 0 && !(BOOSTS[k].endless && mode !== 'endless')); }
 function prepare(){
   if(!online){ $('offline').hidden = false; return; }
+  if(loginRequired && !player){ showScreen('login'); return; }
   const list = usableBoosts();
   if(!list.length){ begin(); return; }
   readyPick = {};
@@ -1755,6 +1770,8 @@ function buildSettings(){
   sel.value = lang;
   $('sfxSw').setAttribute('aria-checked', String(settings.sfx));
   $('vibSw').setAttribute('aria-checked', String(settings.vib));
+  $('accountRow').hidden = !player;
+  if(player) $('accountName').textContent = t('signed_in_as', {n: player.displayName || player.email || ''});
 }
 $('langSel').onchange = e => { lang = e.target.value; settings.lang = lang; saveSettings(); applyLang(); buildSettings(); };
 $('settingsBtn').onclick = () => { initAudio(); click(); buildSettings(); showScreen('settings'); };
@@ -2082,7 +2099,36 @@ $('dailyClaim').onclick = () => {
   save.lastDaily = Date.now(); save.coins += 100; save.gems += 5; persist();
   fanfare(); haptic('boost'); showScreen('menu');
 };
-setTimeout(() => { $('boot').classList.add('hide'); maybeDaily(); }, 1700);
+/* Google sign-in: required in the app before playing (the web demo has no sign-in) */
+const FA = CAP && CAP.Plugins && CAP.Plugins.FirebaseAuthentication;
+const loginRequired = isNative && !!FA;
+let player = null;
+async function checkLogin(){
+  if(!loginRequired) return true;
+  try { const r = await FA.getCurrentUser(); player = (r && r.user) || null; } catch(e){ player = null; }
+  return !!player;
+}
+$('googleBtn').onclick = async () => {
+  initAudio(); click();
+  const b = $('googleBtn'); b.disabled = true;
+  try {
+    const r = await FA.signInWithGoogle();
+    player = (r && r.user) || null;
+    if(player){ fanfare(); showScreen('menu'); maybeDaily(); updateWheelUI(); }
+    else note(t('login_err'));
+  } catch(e){ note(t('login_err')); }
+  b.disabled = false;
+};
+$('signOutBtn').onclick = async () => {
+  click();
+  try { await FA.signOut(); } catch(e){}
+  player = null; showScreen('login');
+};
+setTimeout(async () => {
+  const ok = await checkLogin();
+  $('boot').classList.add('hide');
+  if(ok) maybeDaily(); else showScreen('login');
+}, 1700);
 
 /* online only */
 let online = navigator.onLine !== false;
@@ -2109,6 +2155,7 @@ function onBack(){
   if(state === 'paused'){ setPaused(false); return; }
   if(state === 'offer'){ $('noThanks').click(); return; }
   if(['crash','fall','done','wait'].includes(state)) return;
+  if(!$('login').hidden){ showScreen('exitDlg'); return; }
   if(!$('daily').hidden){ $('dailyClaim').click(); return; }
   if(!$('wheel').hidden){ $('wheelClose').click(); return; }
   if(!$('unlockDlg').hidden){ openLevels(); return; }
@@ -2118,7 +2165,7 @@ function onBack(){
   showScreen('menu');
 }
 if(AppP) AppP.addListener('backButton', onBack);
-$('exitNo').onclick = () => { click(); showScreen('menu'); };
+$('exitNo').onclick = () => { click(); showScreen(loginRequired && !player ? 'login' : 'menu'); };
 
 /* lucky wheel: one free spin every 24 h, one extra spin a day with a rewarded ad */
 const PRIZES = [

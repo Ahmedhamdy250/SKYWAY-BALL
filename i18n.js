@@ -564,3 +564,20 @@ id: {legend_hammer:"Palu berayun: lewati saat menjauh", legend_ramp:"Lompatan: m
 };
 for (const l in ADD) Object.assign(window.I18N[l], ADD[l]);
 })();
+
+// v1.5 additions: Google sign-in.
+(function(){
+const ADD = {
+en: {login_title:"Sign in to play", login_text:"Sign in with your Google account to start playing.", login_google:"Sign in with Google", login_fine:"We only use your name and email to identify your account.", login_err:"Sign-in didn't complete. Check your connection and try again.", sign_out:"Sign out", signed_in_as:"Signed in: {n}"},
+ar: {login_title:"سجّل الدخول للعب", login_text:"سجّل الدخول بحساب Google لتبدأ اللعب.", login_google:"تسجيل الدخول بحساب Google", login_fine:"نستخدم اسمك وبريدك فقط للتعرّف على حسابك.", login_err:"لم يكتمل تسجيل الدخول. تحقق من اتصالك وحاول مجددًا.", sign_out:"تسجيل الخروج", signed_in_as:"مسجّل باسم: {n}"},
+zh: {login_title:"登录后开始游戏", login_text:"使用 Google 账号登录即可开始游戏。", login_google:"使用 Google 登录", login_fine:"我们只用你的姓名和邮箱来识别账号。", login_err:"登录未完成，请检查网络后重试。", sign_out:"退出登录", signed_in_as:"已登录：{n}"},
+hi: {login_title:"खेलने के लिए साइन इन करें", login_text:"खेलना शुरू करने के लिए अपने Google खाते से साइन इन करें।", login_google:"Google से साइन इन करें", login_fine:"हम आपके खाते की पहचान के लिए केवल नाम और ईमेल का उपयोग करते हैं।", login_err:"साइन इन पूरा नहीं हुआ। कनेक्शन जाँचें और फिर कोशिश करें।", sign_out:"साइन आउट", signed_in_as:"साइन इन: {n}"},
+es: {login_title:"Inicia sesión para jugar", login_text:"Inicia sesión con tu cuenta de Google para empezar a jugar.", login_google:"Iniciar sesión con Google", login_fine:"Solo usamos tu nombre y correo para identificar tu cuenta.", login_err:"No se completó el inicio de sesión. Revisa tu conexión e inténtalo de nuevo.", sign_out:"Cerrar sesión", signed_in_as:"Sesión: {n}"},
+fr: {login_title:"Connecte-toi pour jouer", login_text:"Connecte-toi avec ton compte Google pour commencer à jouer.", login_google:"Se connecter avec Google", login_fine:"Nous utilisons seulement ton nom et ton e-mail pour identifier ton compte.", login_err:"La connexion n'a pas abouti. Vérifie ta connexion et réessaie.", sign_out:"Se déconnecter", signed_in_as:"Connecté : {n}"},
+bn: {login_title:"খেলতে সাইন ইন করুন", login_text:"খেলা শুরু করতে আপনার Google অ্যাকাউন্টে সাইন ইন করুন।", login_google:"Google দিয়ে সাইন ইন", login_fine:"অ্যাকাউন্ট চিনতে আমরা শুধু আপনার নাম ও ইমেল ব্যবহার করি।", login_err:"সাইন ইন সম্পূর্ণ হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।", sign_out:"সাইন আউট", signed_in_as:"সাইন ইন: {n}"},
+pt: {login_title:"Entre para jogar", login_text:"Entre com sua conta Google para começar a jogar.", login_google:"Entrar com o Google", login_fine:"Usamos apenas seu nome e e-mail para identificar sua conta.", login_err:"O login não foi concluído. Verifique a conexão e tente de novo.", sign_out:"Sair", signed_in_as:"Conectado: {n}"},
+ru: {login_title:"Войдите, чтобы играть", login_text:"Войдите через аккаунт Google, чтобы начать игру.", login_google:"Войти через Google", login_fine:"Мы используем только имя и почту, чтобы узнать ваш аккаунт.", login_err:"Вход не завершён. Проверьте подключение и попробуйте снова.", sign_out:"Выйти", signed_in_as:"Вход: {n}"},
+id: {login_title:"Masuk untuk bermain", login_text:"Masuk dengan akun Google untuk mulai bermain.", login_google:"Masuk dengan Google", login_fine:"Kami hanya memakai nama dan email untuk mengenali akunmu.", login_err:"Masuk belum selesai. Periksa koneksi lalu coba lagi.", sign_out:"Keluar", signed_in_as:"Masuk: {n}"}
+};
+for (const l in ADD) Object.assign(window.I18N[l], ADD[l]);
+})();

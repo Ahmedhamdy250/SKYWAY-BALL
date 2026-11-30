@@ -81,9 +81,17 @@ npx cap sync
 - **أندرويد:** `cd android && ./gradlew assembleDebug` (يحتاج JDK 17 و Android SDK 35). أقل إصدار مدعوم: أندرويد 6.0.
 - **آيفون:** على جهاز Mac: `cd ios/App && pod install` ثم افتح `App.xcworkspace` في Xcode.
 
+### تسجيل الدخول بحساب Google
+- تسجيل الدخول إجباري داخل التطبيق قبل اللعب (عبر Firebase Authentication). نسخة المتصفح التجريبية بدون تسجيل دخول.
+- مشروع Firebase المنفصل للعبة: `skyway-ball`.
+- ملف `android/app/google-services.json` ومفتاح التوقيع `android/keystore/` و `android/keystore.properties` **لا تُرفع على GitHub** لأن المستودع عام. احتفظ بنسخة منها في مكان آمن.
+
 ### Codemagic
 ملف `codemagic.yaml` فيه مساران:
-- **SKYWAY BALL - Android APK:** يبني ملف APK جاهزًا للتثبيت.
+- **SKYWAY BALL - Android APK:** يبني ملف APK جاهزًا للتثبيت. يحتاج مجموعة متغيرات باسم `skyway_secrets` في Codemagic فيها:
+  - `GOOGLE_SERVICES_JSON`: محتوى `google-services.json` بترميز base64
+  - `SKYWAY_KEYSTORE`: ملف مفتاح التوقيع بترميز base64
+  - `SKYWAY_KEYSTORE_PASSWORD`: كلمة سر المفتاح
 - **SKYWAY BALL - iPhone (TestFlight):** يحتاج حساب Apple Developer ومفتاح App Store Connect API مضافًا في Codemagic باسم `SkywayBallKey`، ويرفع النسخة إلى TestFlight.
 
 ## هيكل المشروع

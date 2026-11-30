@@ -4,5 +4,13 @@
   "webDir": "www",
   "android": {
     "backgroundColor": "#8fd3f6"
+  },
+  "plugins": {
+    "FirebaseAuthentication": {
+      "skipNativeAuth": false,
+      "providers": [
+        "google.com"
+      ]
+    }
   }
 }

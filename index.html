@@ -253,6 +253,11 @@ img.swatch{background:none;box-shadow:none}
 #shop .card.vip-mode .item{background:rgba(255,215,90,.12);color:#fff3cf}
 #shop .card.vip-mode .link-btn{color:#f2d58a}
 .theme.vip-lock{position:relative}
+.node.boss::before{content:"👑";position:absolute;top:-14px;font-size:1.05rem}
+.pill.hearts{cursor:pointer;gap:4px;border:0;font:inherit;color:inherit}
+.pill.hearts small{font-size:.72rem;opacity:.8;font-variant-numeric:tabular-nums}
+.hearts-big{font-size:2.6rem;font-weight:800;margin:4px 0}
+#heartsDlg .btn{width:100%;margin-top:8px}
 .guide-list{list-style:none;margin:6px 0 14px;padding:0;display:flex;flex-direction:column;gap:8px;text-align:start}
 .guide-list li{background:var(--chip);border-radius:14px;padding:9px 12px;font-weight:600;line-height:1.5}
 .theme.vip-lock::before{content:"🔒👑";position:absolute;top:8px;inset-inline-end:8px;font-size:.8rem;z-index:1}
@@ -306,6 +311,7 @@ img.swatch{background:none;box-shadow:none}
 
 <div class="wallet" id="wallet">
   <div class="pill vip-pill" id="vipBadge" hidden>VIP</div>
+  <button class="pill hearts" id="heartsPill" type="button" data-i18n-aria="hearts">❤️<span id="wHearts">5</span><small id="wHeartT"></small></button>
   <div class="pill"><span class="gem"></span><span id="wGems">0</span></div>
   <div class="pill"><span class="coin"></span><span id="wCoins">0</span></div>
 </div>
@@ -449,7 +455,7 @@ img.swatch{background:none;box-shadow:none}
   <div class="card">
     <h2 data-i18n="guide_title"></h2>
     <ul class="guide-list">
-      <li data-i18n="g1"></li><li data-i18n="g2"></li><li data-i18n="g3"></li><li data-i18n="g4"></li><li data-i18n="g5"></li><li data-i18n="g6"></li>
+      <li data-i18n="g1"></li><li data-i18n="g2"></li><li data-i18n="g3"></li><li data-i18n="g4"></li><li data-i18n="g5"></li><li data-i18n="g7"></li><li data-i18n="g6"></li>
     </ul>
     <button class="btn" id="guideOk" data-i18n="got_it"></button>
   </div>
@@ -516,6 +522,19 @@ img.swatch{background:none;box-shadow:none}
   </div>
 </div>
 
+<div class="overlay" id="heartsDlg" hidden>
+  <div class="card">
+    <h2 id="heartsTitle"></h2>
+    <div class="hearts-big" id="heartsBig"></div>
+    <p class="best" id="heartsNext"></p>
+    <p class="fine" data-i18n="no_hearts_sub"></p>
+    <button class="btn mint" id="heartAdBtn" data-i18n="heart_ad"></button>
+    <button class="btn alt" id="heartGemBtn"></button>
+    <button class="btn gold" id="heartShopBtn"></button>
+    <button class="link-btn" id="heartsClose" data-i18n="close"></button>
+  </div>
+</div>
+
 <div class="overlay" id="exitDlg" hidden>
   <div class="card">
     <h2 data-i18n="exit_q"></h2>
@@ -556,7 +575,7 @@ const settings = Object.assign({theme:'day', sfx:true, vib:true, lang:''}, load(
 const SAVE_DEFAULTS = () => ({coins:0, gems:0, balls:['classic'], ball:'classic', upg:{magnet:0, shield:0, mult:0}, stars:{},
   runs:0, sinceInter:0, lastInter:0, freeDay:'', freeCount:0, freeGemDay:'', freeGemCount:0, noAds:false, starter:false, starterGranted:false,
   vip:false, gemDay:'', best:0, tx:[], trails:['none'], trail:'none', boosts:{}, unlockedLv:[], lastDaily:0, worldDone:false, lastSpin:0, adSpinDay:'',
-  worldsDone:[], lbBest:{}, vipLookUntil:0, vipLookAt:0, seenGuide:false});
+  worldsDone:[], lbBest:{}, vipLookUntil:0, vipLookAt:0, seenGuide:false, hearts:5, heartAt:0});
 const save = Object.assign(SAVE_DEFAULTS(), load(SAVE_KEY));
 function normalizeSave(){
   save.upg = Object.assign({magnet:0, shield:0, mult:0, rocket:0, star:0, djump:0, slow:0}, save.upg);
@@ -996,6 +1015,7 @@ const grand = (a,b) => a + rng()*(b-a);
 const vph = n => (rng(), Math.random()*n); // keeps the level layout, but the timing changes every run
 function mulberry32(a){ return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let x = Math.imul(a ^ a >>> 15, 1 | a); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; }; }
 const yAt = s => 3.5 + 3*Math.sin(s*0.018) + 1.4*Math.sin(s*0.051 + 1.3);
+const isBoss = n => n % 15 === 0;
 const levelLength = n => 450 + (((n - 1) % 15) + 1)*50 + worldOf(n)*40;
 
 function resetTrack(){
@@ -1047,7 +1067,7 @@ function newSection(i){
       // obstacles of this world (mostly) and of the worlds before it
       used = worldPattern(rng() < 0.6 ? wd : 1 + Math.floor(rng()*wd), k, W, d);
     }
-    else if((p = rng()) < 0 || secIdx <= 2) used = coinsLine(k, W);
+    else if((p = rng()) < 0 || secIdx <= (mode === 'level' ? 1 : 2)) used = coinsLine(k, W);
     else if(p < 0.21) used = coinsLine(k, W);
     else if(p < 0.31) used = single(k, W);
     else if(p < 0.41) used = hurdle(k, W);
@@ -1057,7 +1077,7 @@ function newSection(i){
     else if(p < 0.84) used = secIdx > 3 ? hammer(k, W, d) : coinsLine(k, W);
     else if(p < 0.92) used = ramp(k, W);
     else used = boost(k, W);
-    k += used + 11 - 5*d;
+    k += used + (mode === 'level' ? 10 : 11) - 5*d; // obstacles closer together in levels
   }
 }
 function block(i,u,hu,hs,h,extra){addItem(Object.assign({type:'block', i, u, hu, hs, h, grp:++grpId, mat:blockMats[Math.floor(Math.random()*blockMats.length)]}, extra||{}));}
@@ -1502,6 +1522,18 @@ function applyBall(){
 applyTheme(); applyBall();
 
 /* ---------- particles & screen effects ---------- */
+/* trail sprites (soft round puffs) */
+const trailTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(32,32,0,32,32,32); gr.addColorStop(0,'rgba(255,255,255,1)'); gr.addColorStop(0.45,'rgba(255,255,255,.85)'); gr.addColorStop(1,'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0,0,64,64); return new THREE.CanvasTexture(c); })();
+const trailParts = [];
+for(let i=0;i<400;i++){ const m = new THREE.Sprite(new THREE.SpriteMaterial({map:trailTex, transparent:true, depthWrite:false})); m.visible = false; scene.add(m); trailParts.push({m, life:0, max:1, sz:1, g:0, v:new THREE.Vector3()}); }
+let trailI = 0, trailLast = null;
+function trailEmit(pos, color, sz, life, up, g){
+  const p = trailParts[trailI++ % trailParts.length];
+  p.m.material.color.set(color); p.m.position.copy(pos); p.m.scale.setScalar(sz); p.m.visible = true;
+  p.life = p.max = life*rand(0.85,1.15); p.sz = sz; p.g = g; p.v.set(rand(-.3,.3), up, rand(-.3,.3));
+}
 const parts = [];
 {
   const pg = new THREE.OctahedronGeometry(0.13);
@@ -1616,7 +1648,8 @@ const PRODUCTS = {
   gems_100:{kind:'consumable', gems:100, price:'$1'},
   gems_550:{kind:'consumable', gems:550, price:'$5', bonus:10},
   gems_1200:{kind:'consumable', gems:1200, price:'$10', bonus:20},
-  starter_pack:{kind:'nonconsumable', price:'$3'},
+  starter_pack:{kind:'nonconsumable', price:'$5'},
+  hearts_25:{kind:'consumable', hearts:25, price:'$5'},
   vip_monthly:{kind:'sub', price:'$5'},
   vip_yearly:{kind:'sub', price:'$45'},
 };
@@ -1674,7 +1707,8 @@ function grant(id, txId){
   if(p.kind === 'consumable'){
     if(txId && save.tx.includes(txId)) return;
     if(txId){ save.tx.push(txId); save.tx = save.tx.slice(-50); }
-    save.gems += p.gems;
+    save.gems += p.gems || 0;
+    if(p.hearts) addHearts(p.hearts);
   } else if(id === 'starter_pack'){ save.starter = true; grantStarterOnce(); }
   else if(p.kind === 'sub'){
     save.vip = true;
@@ -1687,7 +1721,7 @@ function grant(id, txId){
 }
 function grantStarterOnce(){
   if(!save.starter || save.starterGranted) return;
-  save.starterGranted = true; save.gems += 150; save.coins += 5000;
+  save.starterGranted = true; save.gems += 150; save.coins += 5000; save.hearts = (save.hearts || 0) + 10;
 }
 function dailyVipGems(){
   if(!isVip() || save.gemDay === today()) return;
@@ -1711,7 +1745,7 @@ const JUMP_V = 10; let GRAVITY = 28;
 let baseFov = 62;
 let fallV = new THREE.Vector3(), endT = 0, shake = 0, endReason = '', splashed = false;
 let runCoins = 0, runTime = 0, shields = 0, magnetT = 0, invuln = 0, continued = false, rewardedThisRun = false, lastEarned = 0, doubled = false, runMult = 1, trailAcc = 0;
-let pendingStart = null, readyPick = {};
+let pendingStart = null, readyPick = {}, heartUsed = false;
 let rocketT = 0, starT = 0, djumpT = 0, slowT = 0, usedDouble = false, onIce = false;
 /* fire mode: 20 obstacles in a row -> 10 s of double coins. coin rain: 10 s of falling coins */
 const FIRE_NEED = 20, FX_TIME = 10;
@@ -1758,9 +1792,9 @@ function resetWorld(){
   for(const c of [...chunks.keys()]) disposeChunk(c);
   act = []; nextChunk = 0;
   if(mode === 'level'){
-    rng = mulberry32(level*7919 + 17); levelD = 0.12 + (level-1)/(LEVELS-1)*0.85; finishS = 4 + levelLength(level);
-    const W0 = WORLDS[worldOf(level)], j = (level - 1) % PER_WORLD;
-    levelSpeed = W0.speed[0] + (W0.speed[1] - W0.speed[0])*j/(PER_WORLD - 1);
+    const boss = isBoss(level);
+    rng = mulberry32(level*7919 + 17); levelD = Math.min(1, 0.2 + (level-1)/(LEVELS-1)*0.8 + (boss ? 0.1 : 0)); finishS = 4 + levelLength(level) + (boss ? 250 : 0);
+    levelSpeed = 15 + (level - 1)*0.2 + (boss ? 0.6 : 0); // 15 at level 1, about 30 at level 75
   }
   else { rng = Math.random; finishS = Infinity; }
   resetTrack();
@@ -1799,12 +1833,12 @@ function updateHud(){
   }
 }
 function updateWallet(){
-  $('wCoins').textContent = fmt(save.coins); $('wGems').textContent = fmt(save.gems);
+  $('wCoins').textContent = fmt(save.coins); $('wGems').textContent = fmt(save.gems); updateHearts();
   $('vipBadge').hidden = !isVip();
 }
 
 /* ---------- screens ---------- */
-const OVERLAYS = ['menu','levels','shop','settings','offer','over','win','paused','daily','ready','unlockDlg','exitDlg','wheel','login','board','guide'];
+const OVERLAYS = ['menu','levels','shop','settings','offer','over','win','paused','daily','ready','unlockDlg','exitDlg','wheel','login','board','guide','heartsDlg'];
 function showScreen(id){
   OVERLAYS.forEach(o => { $(o).hidden = o !== id; });
   $('wallet').hidden = !['menu','levels','shop','over','win','wheel'].includes(id);
@@ -1826,12 +1860,18 @@ const totalStars = () => { let n = 0; for(let i=1;i<=LEVELS;i++) n += save.stars
 function updateMenu(){
   const nl = nextLevel(), w = WORLDS[worldOf(nl)];
   $('playBtn').textContent = '▶ ' + t('play_next', {n: nl}) + ' ' + w.icon;
-  $('menuStars').textContent = `★ ${totalStars()}/${LEVELS*3} · ${w.icon} ${t('world_' + w.id)}`;
+  let line = `★ ${totalStars()}/${LEVELS*3} · ${w.icon} ${t('world_' + w.id)}`;
+  const cw = worldOf(nl);
+  if(cw < WORLDS.length - 1 && (save.stars[firstOf(cw + 1) - 1] || 0) > 0 && !gateOk(cw + 1))
+    line += ' · ' + t('gate_more', {n: GATE[cw + 1] - starsIn(cw), w: t('world_' + w.id)});
+  $('menuStars').textContent = line;
 }
 function begin(use){
   use = use || {};
   if(!online){ $('offline').hidden = false; return; }
   Ads.preloadInter();
+  heartUsed = false;
+  if(mode === 'level' && !isVip()){ useHeart(); heartUsed = true; }
   initAudio(); clearInterval(offerTimer);
   if(curThemeKey !== activeThemeKey()) applyTheme();
   GRAVITY = (mode === 'level' && worldOf(level) === 4) ? 15 : 28; // low gravity in space
@@ -1847,11 +1887,79 @@ function begin(use){
   showScreen(null); showHud();
   $('distPill').hidden = mode === 'level'; $('lvlPill').hidden = mode !== 'level'; $('progress').hidden = mode !== 'level';
   $('lvlPill').textContent = (mode === 'level' ? WORLDS[worldOf(level)].icon + ' ' : '') + t('level_n', {n: level});
+  if(mode === 'level' && isBoss(level)) setTimeout(() => { if(state === 'play') showBanner('fire', '👑 ' + t('boss_level'), t('world_' + WORLDS[worldOf(level)].id)); }, 600);
   updateHud();
 }
 function startEndless(){ mode = 'endless'; level = 0; prepare(); }
-function startLevel(n){ mode = 'level'; level = n; prepare(); }
-const unlocked = n => n === 1 || (save.stars[n-1] || 0) > 0 || save.unlockedLv.includes(n);
+/* hearts: 5, one is used for every level you lose, one comes back every 20 minutes; VIP has unlimited */
+const MAX_HEARTS = 5, HEART_MS = 20*60*1000, REFILL_GEMS = 10;
+function regenHearts(){
+  if(save.hearts == null) save.hearts = MAX_HEARTS;
+  if(save.hearts >= MAX_HEARTS){ save.heartAt = 0; return; }
+  if(!save.heartAt) save.heartAt = Date.now();
+  const n = Math.floor((Date.now() - save.heartAt)/HEART_MS);
+  if(n > 0){ save.hearts = Math.min(MAX_HEARTS, save.hearts + n); save.heartAt = save.hearts >= MAX_HEARTS ? 0 : save.heartAt + n*HEART_MS; persist(); }
+}
+const heartLeft = () => save.hearts >= MAX_HEARTS || !save.heartAt ? 0 : HEART_MS - (Date.now() - save.heartAt);
+const mmss = ms => { const x = Math.max(0, Math.ceil(ms/1000)); return `${Math.floor(x/60)}:${String(x%60).padStart(2,'0')}`; };
+function useHeart(){
+  if(isVip()) return;
+  if(save.hearts >= MAX_HEARTS) save.heartAt = Date.now();
+  save.hearts = Math.max(0, save.hearts - 1); persist(); updateHearts();
+}
+function addHearts(n){ save.hearts = (save.hearts || 0) + n; if(save.hearts >= MAX_HEARTS) save.heartAt = 0; persist(); updateHearts(); }
+function updateHearts(){
+  regenHearts();
+  const vip = isVip();
+  $('wHearts').textContent = vip ? '∞' : save.hearts;
+  $('wHeartT').textContent = !vip && save.hearts < MAX_HEARTS ? mmss(heartLeft()) : '';
+  if(!$('heartsDlg').hidden) fillHeartsDlg();
+}
+function fillHeartsDlg(){
+  const vip = isVip();
+  $('heartsTitle').textContent = vip ? t('hearts_inf') : save.hearts > 0 ? t('hearts') : t('no_hearts');
+  $('heartsBig').textContent = '❤️ ' + (vip ? '∞' : save.hearts);
+  $('heartsNext').textContent = vip || save.hearts >= MAX_HEARTS ? t('hearts_full') : t('next_heart', {t: mmss(heartLeft())});
+  const full = vip || save.hearts >= MAX_HEARTS;
+  $('heartAdBtn').disabled = full; $('heartGemBtn').disabled = full;
+}
+let heartsBack = 'menu', heartsAfter = null;
+function openHearts(after){
+  heartsBack = OVERLAYS.find(id => !$(id).hidden && id !== 'heartsDlg') || 'menu'; heartsAfter = after || null;
+  $('heartGemBtn').innerHTML = `${t('heart_refill')} · <span class="price"><span class="gem"></span>${REFILL_GEMS}</span>`;
+  $('heartShopBtn').textContent = `${t('hearts_pack')} · ${Billing.price('hearts_25')}`;
+  fillHeartsDlg(); showScreen('heartsDlg');
+}
+function closeHearts(){
+  const go = heartsAfter; heartsAfter = null; showScreen(heartsBack);
+  if(go && (isVip() || save.hearts > 0)) go();
+}
+$('heartsPill').onclick = () => { initAudio(); click(); if(state === 'menu' || state === 'over') openHearts(); };
+$('heartsClose').onclick = () => { click(); heartsAfter = null; showScreen(heartsBack); };
+$('heartAdBtn').onclick = async () => {
+  $('heartAdBtn').disabled = true;
+  if(await Ads.rewarded()){ addHearts(1); fanfare(); haptic('boost'); closeHearts(); } else fillHeartsDlg();
+};
+$('heartGemBtn').onclick = () => {
+  if(save.gems < REFILL_GEMS){ note(t('not_enough_gems')); haptic('ui'); return; }
+  save.gems -= REFILL_GEMS; addHearts(MAX_HEARTS - save.hearts); updateWallet(); fanfare(); haptic('boost'); closeHearts();
+};
+$('heartShopBtn').onclick = () => { click(); heartsAfter = null; openShop('gems'); };
+setInterval(updateHearts, 1000);
+function startLevel(n){
+  regenHearts();
+  if(!isVip() && save.hearts <= 0){ mode = 'endless'; openHearts(() => startLevel(n)); return; }
+  mode = 'level'; level = n; prepare();
+}
+const GATE = [0, 30, 32, 34, 36]; // stars needed in the previous world
+const starsIn = w => { let n = 0; for(let i=firstOf(w); i<firstOf(w)+PER_WORLD; i++) n += save.stars[i] || 0; return n; };
+const gateOk = w => w === 0 || starsIn(w - 1) >= GATE[w] || starsIn(w) > 0; // players already inside keep it
+const unlocked = n => {
+  if(n === 1) return true;
+  const w = worldOf(n);
+  if(n === firstOf(w) && !gateOk(w)) return false;
+  return (save.stars[n-1] || 0) > 0 || save.unlockedLv.includes(n);
+};
 /* boost picker: shown before a run when the player owns boosts that fit this mode */
 function usableBoosts(){ return Object.keys(BOOSTS).filter(k => save.boosts[k] > 0 && !(BOOSTS[k].endless && mode !== 'endless')); }
 function prepare(){
@@ -1922,7 +2030,7 @@ async function finishRun(reason){
   lastEarned = Math.round(runCoins * coinMult() * runMult); doubled = false;
   save.coins += lastEarned; save.runs++; save.sinceInter++;
   let win = null;
-  if(reason === 'win') win = recordLevel();
+  if(reason === 'win'){ win = recordLevel(); if(heartUsed){ heartUsed = false; addHearts(1); } }
   if(mode === 'endless'){
     const score = Math.floor(s - 4) + runCoins*10;
     save.newBest = score > save.best; if(save.newBest) save.best = score;
@@ -2015,7 +2123,10 @@ function openLevels(w){
   $('worldTitle').textContent = W.icon + ' ' + t('world_' + W.id);
   $('worldIdx').textContent = `${mapWorld + 1} / ${WORLDS.length}`;
   $('worldPrev').disabled = mapWorld === 0; $('worldNext').disabled = mapWorld === WORLDS.length - 1;
-  $('worldLock').hidden = unlocked(first); $('worldLock').textContent = '🔒 ' + t('world_locked', {n: first - 1});
+  $('worldLock').hidden = unlocked(first);
+  $('worldLock').textContent = '🔒 ' + ((save.stars[first - 1] || 0) > 0 && !gateOk(mapWorld)
+    ? t('world_gate', {n: GATE[mapWorld], w: t('world_' + WORLDS[mapWorld - 1].id), h: starsIn(mapWorld - 1)})
+    : t('world_locked', {n: first - 1}));
   const grid = $('levelGrid'); grid.textContent = '';
   let totalStars = 0, current = 1;
   for(let n=1;n<=LEVELS;n++){ if(unlocked(n)) current = n; }
@@ -2026,11 +2137,11 @@ function openLevels(w){
     const row = Math.floor((n-first)/3), col = (n-first)%3;
     b.style.gridRow = row + 1; b.style.gridColumn = (row % 2 ? 3 - col : col + 1);
     const open = unlocked(n), st = save.stars[n] || 0;
-    b.className = 'node' + (!open ? ' lock' : n === current && !st ? ' cur' : '');
+    b.className = 'node' + (!open ? ' lock' : n === current && !st ? ' cur' : '') + (isBoss(n) ? ' boss' : '');
     b.setAttribute('aria-label', t('level_n', {n}));
     b.innerHTML = open ? `${n}<span class="ns">${[0,1,2].map(i => `<span class="${i<st?'st-on':'st-off'}">★</span>`).join('')}</span>` : '🔒';
     if(open) b.onclick = () => { click(); startLevel(n); };
-    else if(n === nextLocked) b.onclick = () => { click(); askUnlock(n); };
+    else if(n === nextLocked && n !== first) b.onclick = () => { click(); askUnlock(n); };
     else b.disabled = true;
     grid.append(b);
   }
@@ -2163,6 +2274,12 @@ function renderShop(){
       const sb = el('button','btn small', Billing.price('starter_pack')); sb.onclick = () => Billing.buy('starter_pack');
       st.append(el('div','icon-big','🎒'), si, sb); body.append(st);
     }
+    {
+      const it = el('div','item row'), hi = el('div','grow');
+      hi.append(el('b', null, t('hearts_pack')), el('small', null, t('hearts_pack_d')));
+      const b = el('button','btn small', Billing.price('hearts_25')); b.onclick = () => Billing.buy('hearts_25');
+      it.append(el('div','icon-big','❤️'), hi, b); body.append(it);
+    }
     for(const id of ['gems_100','gems_550','gems_1200']){
       const p = PRODUCTS[id], it = el('div','item row'), gi = el('div','grow');
       gi.append(el('b', null, t('gems_n', {n: fmt(p.gems)})));
@@ -2174,7 +2291,7 @@ function renderShop(){
   } else {
     const card = el('div','vip-card');
     card.append(el('h3', null, '👑 SKYWAY VIP'));
-    const ul = el('ul'); ['vip_b1','vip_b2','vip_b3','vip_b4','vip_b5','vip_b6'].forEach(k => ul.append(el('li', null, t(k)))); card.append(ul);
+    const ul = el('ul'); ['vip_b1','vip_b2','vip_b3','vip_b4','vip_b7','vip_b5','vip_b6'].forEach(k => ul.append(el('li', null, t(k)))); card.append(ul);
     body.append(card);
     if(isVip()) body.append(el('div','earned', '✅ ' + t('vip_active')));
     if(!isVip()){
@@ -2590,12 +2707,21 @@ function update(dt){
   // trail behind the ball
   const tr = TRAILS[save.trail];
   if(tr.colors && (state === 'play' || state === 'done') && ball.visible){
-    trailAcc += dt;
-    while(trailAcc > 0.028){
-      trailAcc -= 0.028;
-      fxPos.set(ball.position.x - axF.x*0.55 + rand(-.25,.25), ball.position.y + rand(-.3,.3), ball.position.z - axF.z*0.55 + rand(-.25,.25));
-      burst(fxPos, tr.colors[Math.floor(Math.random()*tr.colors.length)], 1, 0.6, tr.up[0], tr.up[1], 0.5, tr.size, tr.g);
+    if(!trailLast){ trailLast = ball.position.clone(); }
+    const dist = trailLast.distanceTo(ball.position), steps = Math.min(18, Math.max(1, Math.round(dist/0.16)));
+    for(let k=1;k<=steps;k++){
+      fxPos.lerpVectors(trailLast, ball.position, k/steps);
+      fxPos.y -= R_BALL*0.25; fxPos.x += rand(-.12,.12); fxPos.z += rand(-.12,.12);
+      const col = save.trail === 'rainbow' ? tr.colors[Math.floor(time*10 + k*0.3) % tr.colors.length] : tr.colors[Math.floor(Math.random()*tr.colors.length)];
+      trailEmit(fxPos, col, tr.size*1.15, 0.55, rand(tr.up[0], tr.up[1])*0.5, tr.g*0.5);
     }
+    trailLast.copy(ball.position);
+  } else trailLast = null;
+  for(const p of trailParts){
+    if(p.life <= 0) continue;
+    p.life -= dt; p.v.y -= p.g*dt; p.m.position.addScaledVector(p.v, dt);
+    const k = Math.max(0, p.life/p.max); p.m.material.opacity = k*0.95; p.m.scale.setScalar(p.sz*(0.35 + 0.65*k));
+    if(p.life <= 0) p.m.visible = false;
   }
 
   // shadow & shield follow the ball
@@ -2798,6 +2924,7 @@ function onBack(){
   if(!$('wheel').hidden){ $('wheelClose').click(); return; }
   if(!$('board').hidden){ showScreen('menu'); return; }
   if(!$('guide').hidden){ $('guideOk').click(); return; }
+  if(!$('heartsDlg').hidden){ $('heartsClose').click(); return; }
   if(!$('unlockDlg').hidden){ openLevels(); return; }
   if(!$('ready').hidden){ $('readyBack').click(); return; }
   if(!$('over').hidden || !$('win').hidden){ goMenu(); return; }

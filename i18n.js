@@ -649,3 +649,20 @@ for (const l in V){ if(V[l].length !== K.length) console.error('i18n v1.7: wrong
   const V = {en:'you', ar:'أنت', zh:'你', hi:'आप', es:'tú', fr:'toi', bn:'আপনি', pt:'você', ru:'вы', id:'kamu'};
   for(const l in V) window.I18N[l].lb_you = V[l];
 })();
+
+/* v1.7c: shorter VIP / starter texts, fire mode passes through obstacles */
+(function(){
+  const V = {
+    en:['100 gems','Exclusive golden theme','150 gems + 5,000 coins','×2 coins and pass through obstacles for 10 seconds'],
+    ar:['100 جوهرة','ثيم ذهبي حصري','150 جوهرة + 5,000 عملة','عملات ×2 واختراق العوائق لمدة 10 ثوانٍ'],
+    zh:['100 宝石','专属黄金主题','150 宝石 + 5,000 金币','10 秒内金币 ×2，并穿过障碍'],
+    hi:['100 रत्न','ख़ास सुनहरी थीम','150 रत्न + 5,000 सिक्के','10 सेकंड तक ×2 सिक्के और बाधाओं के आर-पार'],
+    es:['100 gemas','Tema dorado exclusivo','150 gemas + 5.000 monedas','×2 monedas y atraviesas obstáculos durante 10 segundos'],
+    fr:['100 gemmes','Thème doré exclusif','150 gemmes + 5 000 pièces','×2 pièces et traverse les obstacles pendant 10 secondes'],
+    bn:['১০০ রত্ন','বিশেষ সোনালি থিম','১৫০ রত্ন + ৫,০০০ কয়েন','১০ সেকেন্ড ×২ কয়েন আর বাধা ভেদ করে যাও'],
+    pt:['100 gemas','Tema dourado exclusivo','150 gemas + 5.000 moedas','×2 moedas e atravesse obstáculos por 10 segundos'],
+    ru:['100 кристаллов','Эксклюзивная золотая тема','150 кристаллов + 5 000 монет','×2 монеты и проход сквозь препятствия на 10 секунд'],
+    id:['100 permata','Tema emas eksklusif','150 permata + 5.000 koin','×2 koin dan tembus rintangan selama 10 detik'],
+  };
+  for(const l in V) ['vip_b4','vip_b6','starter_d','fire_sub'].forEach((k, i) => { window.I18N[l][k] = V[l][i]; });
+})();

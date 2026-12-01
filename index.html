@@ -2108,8 +2108,7 @@ function renderShop(){
     adGift('<span class="gem" style="width:30px;height:30px"></span>', t('free_gems', {n: 5}), 'freeGemDay', 'freeGemCount', 3, () => { save.gems += 5; });
     if(!save.starter){
       const st = el('div','item row'), si = el('div','grow');
-      const badge = el('span','tier legendary', '🔥 ' + t('offer_badge')); badge.style.alignSelf = 'flex-start';
-      si.append(el('b', null, t('starter')), badge, el('small', null, t('starter_d')));
+      si.append(el('b', null, t('starter')), el('small', null, t('starter_d')));
       const sb = el('button','btn small', Billing.price('starter_pack')); sb.onclick = () => Billing.buy('starter_pack');
       st.append(el('div','icon-big','🎒'), si, sb); body.append(st);
     }
@@ -2343,6 +2342,12 @@ function update(dt){
         if(Math.abs(hu - u) < HAMMER.head + R_BALL*0.8 && Math.abs(jumpY + R_BALL - hy) < HAMMER.head + R_BALL*0.7) hit = hit || it;
       }
     }
+    if(hit && fireT > 0 && hit.type !== 'hammer'){
+      // fire mode: go straight through any obstacle (except hammers) without falling
+      if(['block','roller','dropper','fireball'].includes(hit.type)){ hit.alive = false; hit.mesh.visible = false; }
+      burst(hit.mesh.position, 0xff7a1a, 16, 6, 1, 6, 0.6, 1.3); tone(500, 200, 0.12, 'sawtooth', 0.07); shake = Math.max(shake, 0.12);
+      hit = null;
+    }
     if(hit && starT > 0 && hit.type !== 'pit'){
       // star power smashes through obstacles
       if(['block','roller','dropper','fireball'].includes(hit.type)){ hit.alive = false; hit.mesh.visible = false; }
@@ -2357,6 +2362,7 @@ function update(dt){
       hit = null;
     }
     // jump physics
+    if(fireT > 0 && state === 'play') u = clamp(u, -f.w + 0.2, f.w - 0.2); // fire mode: no falling off the edge
     const offEdge = (u < -f.w - 0.05 && !wl) || (u > f.w + 0.05 && !wr);
     jumpBuf = Math.max(0, jumpBuf - dt);
     if(jumpBuf > 0 && djumpT > 0 && !usedDouble && rocketT <= 0 && jumpY > support + 0.3){

@@ -218,6 +218,40 @@ img.swatch{background:none;box-shadow:none}
 .tier.prize{background:linear-gradient(135deg,#a8ffcf,#38c976);color:#0a3a20}
 #vigSlow{background:radial-gradient(ellipse at 50% 50%,transparent 50%,rgba(80,160,255,.42) 88%,rgba(60,120,255,.6))}
 #vigStar{background:radial-gradient(ellipse at 50% 50%,transparent 55%,rgba(255,215,90,.4) 90%)}
+/* level map: each world has its own colors */
+#levels .card{transition:background .35s}
+#levels .card[data-w]{color:var(--wink);--ink:var(--wink);--ink-soft:var(--wsoft);--chip:var(--wchip)}
+#levels .card[data-w] .node{background:var(--wn);box-shadow:0 6px 0 var(--wnd)}
+#levels .card[data-w] .node.cur{background:var(--wc);box-shadow:0 6px 0 var(--wcd),0 0 0 6px var(--wcg)}
+#levels .card[data-w] .node.lock{background:var(--wl);box-shadow:0 6px 0 var(--wld)}
+#levels .card[data-w] .icon-btn{background:var(--wchip);color:var(--wink)}
+#levels .card[data-w="islands"]{background:linear-gradient(170deg,#7fdcff,#bff3e6 55%,#ffe9a8);--wink:#0f3a55;--wsoft:#2f6a80;--wchip:rgba(255,255,255,.55);
+  --wn:#ff7a59;--wnd:#c94f35;--wc:#22b573;--wcd:#16834f;--wcg:rgba(34,181,115,.35);--wl:#a9d8e6;--wld:#7aaebf}
+#levels .card[data-w="desert"]{background:linear-gradient(170deg,#e88a4a,#ffc98a 55%,#ffe6c0);--wink:#4a2410;--wsoft:#7a4a26;--wchip:rgba(255,240,220,.55);
+  --wn:#c4502a;--wnd:#8a3418;--wc:#f2a33a;--wcd:#b8721a;--wcg:rgba(255,200,90,.45);--wl:#e7b88a;--wld:#b98656}
+#levels .card[data-w="snow"]{background:linear-gradient(170deg,#6fa8dc,#c8e2f5 55%,#f2f8fc);--wink:#12385e;--wsoft:#3a6a92;--wchip:rgba(255,255,255,.6);
+  --wn:#3a8fd8;--wnd:#2463a0;--wc:#5bc8f5;--wcd:#2a92c0;--wcg:rgba(91,200,245,.4);--wl:#d6e6f2;--wld:#a6bfd2}
+#levels .card[data-w="volcano"]{background:linear-gradient(170deg,#160404,#4a1006 55%,#9a2c0a);--wink:#ffe3cc;--wsoft:#ffb48a;--wchip:rgba(255,120,60,.18);
+  --wn:#ff5a1a;--wnd:#a8300a;--wc:#ffc531;--wcd:#c48a10;--wcg:rgba(255,140,30,.45);--wl:#4a2a22;--wld:#2a1410}
+#levels .card[data-w="space"]{background:linear-gradient(170deg,#02020a,#0a0a2a 50%,#1c1248);--wink:#e8e4ff;--wsoft:#b0a8ff;--wchip:rgba(160,140,255,.16);
+  --wn:#7a5cff;--wnd:#4e36c4;--wc:#ff5af0;--wcd:#b030a8;--wcg:rgba(255,90,240,.4);--wl:#2a2a5a;--wld:#16163a}
+/* VIP tab: golden look */
+#shop .card.vip-mode{background:linear-gradient(170deg,#2a1a05 0%,#5a3a0a 40%,#8a5a10 100%);color:#fff3cf;--ink:#fff3cf;--ink-soft:#f2d58a;--chip:rgba(255,215,90,.16)}
+#shop .card.vip-mode .icon-btn{background:rgba(255,215,90,.2);color:#ffe9a8}
+#shop .card.vip-mode .tabs{background:rgba(0,0,0,.25)}
+#shop .card.vip-mode .tabs button[aria-selected="true"]{background:linear-gradient(135deg,#ffe9a8,#ffc531 50%,#d4a017);color:#3a2600}
+.vip-card{position:relative;overflow:hidden}
+#shop .card.vip-mode .vip-card{background:linear-gradient(135deg,#fff6d0 0%,#ffd75a 35%,#e6a817 70%,#ffe9a8 100%);color:#3a2600;box-shadow:0 8px 24px rgba(255,197,49,.35),inset 0 0 0 2px rgba(255,255,255,.6)}
+#shop .card.vip-mode .vip-card h3{color:#5a3a00;text-shadow:0 1px 0 rgba(255,255,255,.6)}
+#shop .card.vip-mode .vip-card li::marker{content:"✦ ";color:#8a5a00}
+.vip-card::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);animation:vipShine 3.2s ease-in-out infinite;pointer-events:none}
+@keyframes vipShine{0%,55%{left:-60%}100%{left:130%}}
+@media (prefers-reduced-motion:reduce){.vip-card::after{animation:none;display:none}}
+#shop .card.vip-mode .plan{background:rgba(255,215,90,.12);border-color:rgba(255,215,90,.45);color:#fff3cf}
+#shop .card.vip-mode .plan.best-plan{background:linear-gradient(160deg,#ffe9a8,#ffc531 60%,#d4a017);border-color:#fff3cf;color:#3a2600;box-shadow:0 0 18px rgba(255,197,49,.55)}
+#shop .card.vip-mode .plan.best-plan .save{background:#3a2600;color:#ffd75a}
+#shop .card.vip-mode .item{background:rgba(255,215,90,.12);color:#fff3cf}
+#shop .card.vip-mode .link-btn{color:#f2d58a}
 .theme.vip-lock{position:relative}
 .theme.vip-lock::before{content:"🔒👑";position:absolute;top:8px;inset-inline-end:8px;font-size:.8rem;z-index:1}
 .btn.google{background:#fff;color:#1f1f1f;border:1px solid #dadce0;box-shadow:0 5px 0 rgba(20,32,74,.18);display:flex;align-items:center;justify-content:center;gap:12px;font-size:1.1rem}
@@ -1962,6 +1996,7 @@ let mapWorld = 0;
 function openLevels(w){
   if(w == null) w = worldOf(nextLevel());
   mapWorld = clamp(w, 0, WORLDS.length - 1);
+  $('levels').querySelector('.card').dataset.w = WORLDS[mapWorld].id;
   const W = WORLDS[mapWorld], first = firstOf(mapWorld), last = first + PER_WORLD - 1;
   $('worldTitle').textContent = W.icon + ' ' + t('world_' + W.id);
   $('worldIdx').textContent = `${mapWorld + 1} / ${WORLDS.length}`;
@@ -2013,6 +2048,7 @@ function openShop(tab){ if(tab) shopTab = tab; renderShop(); showScreen('shop');
 function renderShop(){
   document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === shopTab)));
   const body = $('shopBody'); body.textContent = '';
+  $('shop').querySelector('.card').classList.toggle('vip-mode', shopTab === 'vip');
   if(shopTab === 'balls'){
     body.append(el('div','section-title', t('sec_balls')));
     const grid = el('div','ball-grid');

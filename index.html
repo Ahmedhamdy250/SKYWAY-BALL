@@ -253,6 +253,8 @@ img.swatch{background:none;box-shadow:none}
 #shop .card.vip-mode .item{background:rgba(255,215,90,.12);color:#fff3cf}
 #shop .card.vip-mode .link-btn{color:#f2d58a}
 .theme.vip-lock{position:relative}
+.guide-list{list-style:none;margin:6px 0 14px;padding:0;display:flex;flex-direction:column;gap:8px;text-align:start}
+.guide-list li{background:var(--chip);border-radius:14px;padding:9px 12px;font-weight:600;line-height:1.5}
 .theme.vip-lock::before{content:"🔒👑";position:absolute;top:8px;inset-inline-end:8px;font-size:.8rem;z-index:1}
 .btn.google{background:#fff;color:#1f1f1f;border:1px solid #dadce0;box-shadow:0 5px 0 rgba(20,32,74,.18);display:flex;align-items:center;justify-content:center;gap:12px;font-size:1.1rem}
 .btn.google svg{width:24px;height:24px;flex:none}
@@ -329,11 +331,11 @@ img.swatch{background:none;box-shadow:none}
     <div class="menu-grid">
       <button class="btn play-btn wide-btn" id="playBtn"></button>
       <button class="btn" id="levelsBtn"><span>🗺️ </span><span data-i18n="play_levels"></span></button>
-      <button class="btn alt" id="endlessBtn"><span id="endlessLbl"></span></button>
+      <button class="btn alt" id="boardBtn"><span>🏆 </span><span data-i18n="leaderboard"></span></button>
       <button class="btn ghost" id="shopBtn" data-i18n="shop"></button>
       <button class="btn ghost" id="settingsBtn" data-i18n="settings"></button>
-      <button class="btn gold" id="wheelBtn"><span>🎡 </span><span data-i18n="wheel_btn"></span><span class="dot" id="wheelDot" hidden></span></button>
-      <button class="btn ghost" id="boardBtn"><span>🏆 </span><span data-i18n="leaderboard"></span></button>
+      <button class="btn gold wide-btn" id="wheelBtn"><span>🎡 </span><span data-i18n="wheel_btn"></span><span class="dot" id="wheelDot" hidden></span></button>
+      <button class="link-btn wide-btn" id="guideBtn" data-i18n="worlds_help"></button>
     </div>
     <details class="how">
       <summary data-i18n="how_to_play"></summary>
@@ -353,7 +355,7 @@ img.swatch{background:none;box-shadow:none}
       <div class="hint" data-i18n="hint_touch"></div>
       <div class="hint" data-i18n="hint_keys"></div>
     </details>
-    <div class="best"><span data-i18n="best"></span>: <b id="bestMenu">0</b><span id="nextRewardLine"></span></div>
+    <div class="best" id="menuStars"></div>
   </div>
 </div>
 
@@ -362,6 +364,7 @@ img.swatch{background:none;box-shadow:none}
     <div class="card-head"><button class="icon-btn back" id="levelsBack" data-i18n-aria="a_back">←</button><h2 id="worldTitle"></h2><span class="side" id="starTotal"></span></div>
     <div class="world-nav"><button class="icon-btn back" id="worldPrev" aria-label="‹">←</button><span id="worldIdx"></span><button class="icon-btn fwd" id="worldNext" aria-label="›">→</button></div>
     <div class="best world-lock" id="worldLock" hidden></div>
+    <button class="link-btn" id="mapGuideBtn" data-i18n="worlds_help"></button>
     <div class="level-grid" id="levelGrid"></div>
   </div>
 </div>
@@ -442,9 +445,20 @@ img.swatch{background:none;box-shadow:none}
   </div>
 </div>
 
+<div class="overlay" id="guide" hidden>
+  <div class="card">
+    <h2 data-i18n="guide_title"></h2>
+    <ul class="guide-list">
+      <li data-i18n="g1"></li><li data-i18n="g2"></li><li data-i18n="g3"></li><li data-i18n="g4"></li><li data-i18n="g5"></li><li data-i18n="g6"></li>
+    </ul>
+    <button class="btn" id="guideOk" data-i18n="got_it"></button>
+  </div>
+</div>
+
 <div class="overlay" id="board" hidden>
   <div class="card">
     <div class="card-head"><button class="icon-btn back" id="boardBack" data-i18n-aria="a_back">←</button><h2 data-i18n="leaderboard"></h2><span class="side"></span></div>
+    <div class="best" data-i18n="lb_sub"></div>
     <div class="tabs three" id="boardTabs">
       <button data-p="day" data-i18n="lb_today"></button>
       <button data-p="month" data-i18n="lb_month"></button>
@@ -542,14 +556,13 @@ const settings = Object.assign({theme:'day', sfx:true, vib:true, lang:''}, load(
 const SAVE_DEFAULTS = () => ({coins:0, gems:0, balls:['classic'], ball:'classic', upg:{magnet:0, shield:0, mult:0}, stars:{},
   runs:0, sinceInter:0, lastInter:0, freeDay:'', freeCount:0, freeGemDay:'', freeGemCount:0, noAds:false, starter:false, starterGranted:false,
   vip:false, gemDay:'', best:0, tx:[], trails:['none'], trail:'none', boosts:{}, unlockedLv:[], lastDaily:0, worldDone:false, lastSpin:0, adSpinDay:'',
-  worldsDone:[], distDone:[], lbBest:{}, vipLookUntil:0, vipLookAt:0, endlessOpen:false});
+  worldsDone:[], lbBest:{}, vipLookUntil:0, vipLookAt:0, seenGuide:false});
 const save = Object.assign(SAVE_DEFAULTS(), load(SAVE_KEY));
 function normalizeSave(){
   save.upg = Object.assign({magnet:0, shield:0, mult:0, rocket:0, star:0, djump:0, slow:0}, save.upg);
-  save.worldsDone = save.worldsDone || []; save.distDone = save.distDone || []; save.lbBest = save.lbBest || {};
+  save.worldsDone = save.worldsDone || []; save.lbBest = save.lbBest || {};
   if(save.worldDone && !save.worldsDone.includes(0)) save.worldsDone.push(0); // finished the island world before v1.7
   if(save.worldsDone.includes(0) && !save.balls.includes('tropic')) save.balls.push('tropic');
-  if((save.best || 0) > 0) save.endlessOpen = true; // played endless before it got a lock
   save.boosts = Object.assign({headstart:0, shield1:0, magnet1:0, double:0}, save.boosts);
   const LEGACY = {violet:'galaxy', night:'neon'}; // balls renamed in v1.2
   save.balls = [...new Set((save.balls || ['classic']).map(b => LEGACY[b] || b))];
@@ -588,7 +601,6 @@ function applyLang(){
   document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   document.querySelectorAll('[data-i18n]').forEach(e => { e.textContent = t(e.dataset.i18n); });
   document.querySelectorAll('[data-i18n-aria]').forEach(e => e.setAttribute('aria-label', t(e.dataset.i18nAria)));
-  $('bestMenu').textContent = fmt(save.best);
   updateMenu();
 }
 
@@ -790,7 +802,7 @@ const BALLS = {
     for(const ctx of [g, e]){ ctx.strokeStyle='#b98cff'; ctx.lineWidth=3; [[128,128],[384,128]].forEach(([x,y]) => { ctx.beginPath(); ctx.ellipse(x,y,70,22,-0.3,0,7); ctx.stroke(); });
       ctx.fillStyle='#ffffff'; const R2 = mulberry32(9); for(let i=0;i<90;i++){ ctx.beginPath(); ctx.arc(R2()*512, R2()*256, R2()*1.6+0.4, 0, 7); ctx.fill(); } }
     g.fillStyle='#7fe3ff'; [[128,128],[384,128]].forEach(([x,y]) => { g.beginPath(); g.arc(x,y,16,0,7); g.fill(); }); }},
-  comet:{tier:'prize', prize:'endless', fx:['#7fe3ff','#ffffff'], glow:'#7fe3ff', paint(g, e){
+  comet:{tier:'prize', prize:'stars', fx:['#7fe3ff','#ffffff'], glow:'#7fe3ff', paint(g, e){
     vgrad(g,['#0a1a3a','#1a3a7a','#0a1a3a']);
     for(const ctx of [g, e]){ ctx.lineCap='round'; for(let k=0;k<7;k++){ const y = 30 + k*32, x = (k*97) % 512; ctx.strokeStyle = k%2 ? '#7fe3ff' : '#ffffff'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 120, y - 18); ctx.stroke(); } } }},
 };
@@ -981,6 +993,7 @@ let T, curv, targetCurv, secLeft, secIdx, cur, pending, grpId = 0;
 let mode = 'endless', level = 0, levelD = 0, levelSpeed = 14, finishS = Infinity, levelCoinTotal = 0;
 let rng = Math.random; // seeded per level so every level has a fixed layout
 const grand = (a,b) => a + rng()*(b-a);
+const vph = n => (rng(), Math.random()*n); // keeps the level layout, but the timing changes every run
 function mulberry32(a){ return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let x = Math.imul(a ^ a >>> 15, 1 | a); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; }; }
 const yAt = s => 3.5 + 3*Math.sin(s*0.018) + 1.4*Math.sin(s*0.051 + 1.3);
 const levelLength = n => 450 + (((n - 1) % 15) + 1)*50 + worldOf(n)*40;
@@ -1094,14 +1107,14 @@ function gate(k,W){
 function movers(k,W,d){
   for(let j=0;j<2;j++){
     const hu = 0.85;
-    block(k + j*12, 0, hu, 0.75, 1.2, {mover:true, amp:W-hu-0.05, sp:grand(1.3,1.8)+1.3*d, ph:grand(0,6), mat:moverMat});
+    block(k + j*12, 0, hu, 0.75, 1.2, {mover:true, amp:W-hu-0.05, sp:grand(1.3,1.8)+1.3*d, ph:vph(6), mat:moverMat});
   }
   return 24;
 }
 /* swinging hammer: hangs from a gantry and swings across the road */
 const HAMMER = {pivot:5.6, arm:4.6, head:0.75};
 function hammer(k, W, d){
-  addItem({type:'hammer', i:k, u:0, sp:grand(1.5,2.1) + 0.7*d, ph:grand(0,6), amp:0.85, ang:0, grp:++grpId});
+  addItem({type:'hammer', i:k, u:0, sp:grand(1.5,2.1) + 0.7*d, ph:vph(6), amp:0.85, ang:0, grp:++grpId});
   [-6,-3,4,7].forEach(o => coin(k+o, 0));
   return 10;
 }
@@ -1142,11 +1155,11 @@ function dropper(k, W, kind){
   return 9;
 }
 function geyser(k, W, d){
-  for(let j=0;j<2;j++) addItem({type:'geyser', i:k + j*6, u:grand(-1,1)*(W - 1.1), per:2.6 - d*0.6, on:1.1, ph:grand(0,3), grp:++grpId});
+  for(let j=0;j<2;j++) addItem({type:'geyser', i:k + j*6, u:grand(-1,1)*(W - 1.1), per:2.6 - d*0.6, on:1.1, ph:vph(3), grp:++grpId});
   return 10;
 }
 function fireballs(k, W, d){
-  for(let j=0;j<2;j++) addItem({type:'fireball', i:k + j*8, u:0, amp:W - 0.7, sp:grand(1.6,2.2) + d, ph:grand(0,6), grp:++grpId});
+  for(let j=0;j<2;j++) addItem({type:'fireball', i:k + j*8, u:0, amp:W - 0.7, sp:grand(1.6,2.2) + d, ph:vph(6), grp:++grpId});
   return 14;
 }
 function lavaPit(k, W){
@@ -1155,7 +1168,7 @@ function lavaPit(k, W){
   return 7;
 }
 function laser(k, W, d){
-  addItem({type:'laser', i:k, u:0, per:2.4 - d*0.4, on:1.2, ph:grand(0,3), grp:++grpId});
+  addItem({type:'laser', i:k, u:0, per:2.4 - d*0.4, on:1.2, ph:vph(3), grp:++grpId});
   [-4,-2,2,4].forEach(o => coin(k + o, 0));
   return 8;
 }
@@ -1786,7 +1799,7 @@ function updateWallet(){
 }
 
 /* ---------- screens ---------- */
-const OVERLAYS = ['menu','levels','shop','settings','offer','over','win','paused','daily','ready','unlockDlg','exitDlg','wheel','login','board'];
+const OVERLAYS = ['menu','levels','shop','settings','offer','over','win','paused','daily','ready','unlockDlg','exitDlg','wheel','login','board','guide'];
 function showScreen(id){
   OVERLAYS.forEach(o => { $(o).hidden = o !== id; });
   $('wallet').hidden = !['menu','levels','shop','over','win','wheel'].includes(id);
@@ -1800,20 +1813,15 @@ function goMenu(){
   mode = 'endless'; level = 0; if(curThemeKey !== activeThemeKey()) applyTheme(); resetWorld(); state = 'menu';
   $('speed').classList.remove('on'); showScreen('menu'); applyLang(); maybeDaily(); updateWheelUI();
 }
-/* main menu: play the next level; endless opens after level 5 */
+/* main menu: play the next level */
 function highestUnlocked(){ let h = 1; for(let n=1;n<=LEVELS;n++) if(unlocked(n)) h = n; return h; }
 function maxWorld(){ return worldOf(highestUnlocked()); }
 function nextLevel(){ for(let n=1;n<=LEVELS;n++) if(unlocked(n) && !(save.stars[n] > 0)) return n; return Math.min(highestUnlocked(), LEVELS); }
-const endlessOpen = () => !!save.endlessOpen || (save.stars[5] || 0) > 0;
-const DIST_REWARDS = [{m:500, coins:100}, {m:1000, gems:5}, {m:2000, gems:15}, {m:3000, ball:'comet'}];
+const totalStars = () => { let n = 0; for(let i=1;i<=LEVELS;i++) n += save.stars[i] || 0; return n; };
 function updateMenu(){
   const nl = nextLevel(), w = WORLDS[worldOf(nl)];
   $('playBtn').textContent = '▶ ' + t('play_next', {n: nl}) + ' ' + w.icon;
-  const open = endlessOpen();
-  $('endlessLbl').textContent = (open ? '♾️ ' : '🔒 ') + t('endless_title');
-  $('endlessBtn').classList.toggle('locked', !open);
-  const nr = DIST_REWARDS.find(r => !save.distDone.includes(r.m));
-  $('nextRewardLine').textContent = open && nr ? ' · ' + t('next_reward', {n: fmt(nr.m)}) : '';
+  $('menuStars').textContent = `★ ${totalStars()}/${LEVELS*3} · ${w.icon} ${t('world_' + w.id)}`;
 }
 function begin(use){
   use = use || {};
@@ -1912,7 +1920,6 @@ async function finishRun(reason){
   if(mode === 'endless'){
     const score = Math.floor(s - 4) + runCoins*10;
     save.newBest = score > save.best; if(save.newBest) save.best = score;
-    LB.submit(score, Math.floor(s - 4));
   }
   persist();
   if(reason !== 'win' && shouldShowInterstitial()){
@@ -1952,7 +1959,7 @@ function showOver(reason){
 function recordLevel(){
   const got = runCoins, total = Math.max(1, levelCoinTotal);
   const frac = got/total, stars = frac >= 0.8 ? 3 : frac >= 0.5 ? 2 : 1;
-  const prev = save.stars[level] || 0, wasLocked = level < LEVELS && !unlocked(level+1), endlessBefore = endlessOpen();
+  const prev = save.stars[level] || 0, wasLocked = level < LEVELS && !unlocked(level+1);
   const bonus = Math.round(Math.max(0, stars - prev)*50*UPG.mult.val(save.upg.mult));
   let gems = 0, prize = null;
   if(!prev) gems += 1;
@@ -1962,10 +1969,11 @@ function recordLevel(){
     save.worldsDone.push(w); prize = WORLDS[w].ball;
     if(!save.balls.includes(prize)) save.balls.push(prize);
   }
-  if(!endlessBefore && endlessOpen()) save.endlessOpen = true;
+  const gain = Math.max(0, stars - prev);
+  if(gain){ LB.addStars(gain); if(totalStars() === LEVELS*3 && !save.balls.includes('comet')){ save.balls.push('comet'); prize = prize || 'comet'; } }
   save.coins += bonus; lastEarned += bonus; save.gems += gems;
   const need = stars === 1 ? Math.ceil(total*0.5) : stars === 2 ? Math.ceil(total*0.8) : 0;
-  return {stars, need: Math.max(1, need - got), unlockedNext: wasLocked, gems, prize, world: w, endlessNew: !endlessBefore && endlessOpen()};
+  return {stars, need: Math.max(1, need - got), unlockedNext: wasLocked, gems, prize, world: w};
 }
 function showWin(w){
   const WW = WORLDS[worldOf(level)];
@@ -1975,8 +1983,8 @@ function showWin(w){
   const sec = Math.round(runTime); $('winTime').textContent = `${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`;
   const lines = [w.stars < 3 ? t('stars_hint', {n: w.need}) : t('all_stars')];
   if(w.unlockedNext) lines.push(t('unlocked_next', {n: level+1}));
-  if(w.prize){ lines.push(t('world_done_x', {w: t('world_' + WORLDS[w.world].id)})); lines.push(t('world_prize', {b: t('b_' + w.prize)})); }
-  if(w.endlessNew) lines.push(t('endless_unlocked'));
+  if(w.prize && w.prize !== 'comet'){ lines.push(t('world_done_x', {w: t('world_' + WORLDS[w.world].id)})); lines.push(t('world_prize', {b: t('b_' + w.prize)})); }
+  if(save.balls.includes('comet') && w.prize === 'comet') lines.push('☄️ ' + t('b_comet'));
   if(level === LEVELS && w.prize) lines.push(t('all_worlds_done'));
   $('winHint').textContent = lines.join(' · ');
   $('winEarned').textContent = t('earned', {n: fmt(lastEarned)});
@@ -2066,7 +2074,7 @@ function renderShop(){
       } else if(b.vip){
         const v = el('button','btn small gold', t('vip_only')); v.onclick = () => { click(); shopTab = 'vip'; renderShop(); }; row.append(v);
       } else if(b.prize){
-        row.append(el('small', null, '🏆 ' + (b.prize === 'endless' ? t('prize_endless') : t('prize_world', {w: t('world_' + b.prize)}))));
+        row.append(el('small', null, '🏆 ' + (b.prize === 'stars' ? t('prize_stars') : t('prize_world', {w: t('world_' + b.prize)}))));
       } else {
         row.append(priceBtn('coins', b.coins, () => buyBall(id, 'coins')));
         if(b.gems) row.append(priceBtn('gems', b.gems, () => buyBall(id, 'gems')));
@@ -2117,6 +2125,7 @@ function renderShop(){
     }
     body.append(el('div','section-title', t('sec_boosts')));
     for(const [id, bo] of Object.entries(BOOSTS)){
+      if(bo.endless) continue;
       const it = el('div','item row'), info = el('div','grow');
       info.append(el('b', null, t('bo_'+id)), el('small', null, t('bo_'+id+'_d')), el('small','perk', t('owned_n', {n: save.boosts[id]})));
       const row = el('div','price-row');
@@ -2255,12 +2264,16 @@ $('sfxSw').onclick = () => { initAudio(); settings.sfx = !settings.sfx; saveSett
 $('vibSw').onclick = () => { initAudio(); settings.vib = !settings.vib; saveSettings(); haptic('boost'); buildSettings(); };
 
 /* buttons */
-$('levelsBtn').onclick = () => { initAudio(); click(); openLevels(); };
+$('levelsBtn').onclick = () => { initAudio(); click(); openLevels(); if(!save.seenGuide) openGuide('levels'); };
 $('playBtn').onclick = () => { initAudio(); click(); startLevel(nextLevel()); };
 $('boardBtn').onclick = () => { initAudio(); click(); openBoard(); };
 $('boardBack').onclick = () => { click(); showScreen('menu'); };
 document.querySelectorAll('#boardTabs button').forEach(b => b.onclick = () => { click(); openBoard(b.dataset.p); });
-$('endlessBtn').onclick = () => { click(); if(endlessOpen()) startEndless(); else { note(t('endless_lock')); haptic('ui'); } };
+let guideBack = 'menu';
+function openGuide(from){ guideBack = from; save.seenGuide = true; persist(); showScreen('guide'); }
+$('guideBtn').onclick = () => { initAudio(); click(); openGuide('menu'); };
+$('mapGuideBtn').onclick = () => { click(); openGuide('levels'); };
+$('guideOk').onclick = () => { click(); showScreen(guideBack); };
 $('shopBtn').onclick = () => { initAudio(); click(); openShop(); };
 $('levelsBack').onclick = () => { click(); showScreen('menu'); };
 $('shopBack').onclick = () => { click(); showScreen('menu'); };
@@ -2494,17 +2507,6 @@ function update(dt){
         if(it.mesh.position.distanceToSquared(ball.position) < 0.6) collectCoin(it);
       }
       if(rainCoins.some(rc => !rc.alive)){ for(const rc of rainCoins) if(!rc.alive) scene.remove(rc.mesh); rainCoins = rainCoins.filter(rc => rc.alive); }
-    }
-    if(state === 'play' && mode === 'endless'){
-      for(const r of DIST_REWARDS){
-        if(s - 4 < r.m || save.distDone.includes(r.m)) continue;
-        save.distDone.push(r.m);
-        let sub = '';
-        if(r.coins){ save.coins += r.coins; sub = `+${fmt(r.coins)} 🪙`; }
-        if(r.gems){ save.gems += r.gems; sub = `+${r.gems} 💎`; }
-        if(r.ball && !save.balls.includes(r.ball)){ save.balls.push(r.ball); sub = '🏆 ' + t('b_' + r.ball); }
-        persist(); showBanner('gold', t('dist_reward', {n: fmt(r.m)}), sub); fanfare(); haptic('boost');
-      }
     }
     if(state === 'play' && mode === 'level' && s >= finishS){
       state = 'done'; endT = 0; $('speed').classList.remove('on'); fanfare(); haptic('boost');
@@ -2789,6 +2791,7 @@ function onBack(){
   if(!$('daily').hidden){ $('dailyClaim').click(); return; }
   if(!$('wheel').hidden){ $('wheelClose').click(); return; }
   if(!$('board').hidden){ showScreen('menu'); return; }
+  if(!$('guide').hidden){ $('guideOk').click(); return; }
   if(!$('unlockDlg').hidden){ openLevels(); return; }
   if(!$('ready').hidden){ $('readyBack').click(); return; }
   if(!$('over').hidden || !$('win').hidden){ goMenu(); return; }
@@ -2796,22 +2799,29 @@ function onBack(){
   showScreen('menu');
 }
 if(AppP) AppP.addListener('backButton', onBack);
-/* leaderboards: today, this month, all time (Endless score), stored in Firestore */
+/* leaderboards by stars: today, this month, all time, stored in Firestore */
 const LB = {
   cache: {},
   cols(){
     const d = new Date(), y = d.getUTCFullYear(), m = String(d.getUTCMonth() + 1).padStart(2,'0'), dd = String(d.getUTCDate()).padStart(2,'0');
     return {day:`lb_d${y}${m}${dd}`, month:`lb_m${y}${m}`, all:'lb_all'};
   },
-  async submit(score, dist){
-    if(!FS || !player || score <= 0) return;
-    const cols = this.cols(), name = (player.displayName || 'Player').split(' ')[0].slice(0, 20);
-    for(const col of Object.values(cols)){
-      if((save.lbBest[col] || 0) >= score) continue;
-      try { await FS.setDocument({reference: `${col}/${player.uid}`, data: {name, score, dist, at: Date.now()}}); save.lbBest[col] = score; delete this.cache[col]; } catch(e){}
-    }
+  // stars earned today / this month, and all stars; written only when the player earns new stars
+  addStars(gain){
+    const cols = this.cols();
     for(const k of Object.keys(save.lbBest)) if(!Object.values(cols).includes(k)) delete save.lbBest[k];
-    persist();
+    save.lbBest[cols.day] = (save.lbBest[cols.day] || 0) + gain;
+    save.lbBest[cols.month] = (save.lbBest[cols.month] || 0) + gain;
+    save.lbBest[cols.all] = totalStars();
+    this.push();
+  },
+  async push(){
+    if(!FS || !player) return;
+    const name = (player.displayName || 'Player').split(' ')[0].slice(0, 20);
+    for(const col of Object.values(this.cols())){
+      const score = save.lbBest[col] || 0; if(score <= 0) continue;
+      try { await FS.setDocument({reference: `${col}/${player.uid}`, data: {name, score, at: Date.now()}}); delete this.cache[col]; } catch(e){}
+    }
   },
   async load(col){
     const c = this.cache[col];
@@ -2828,10 +2838,12 @@ async function openBoard(p){
   document.querySelectorAll('#boardTabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.p === boardPeriod)));
   showScreen('board');
   const list = $('boardList'), col = LB.cols()[boardPeriod];
-  $('boardMine').textContent = `${t('best')}: ${fmt(save.lbBest[col] || 0)}`;
+  $('boardMine').textContent = `${t('lb_you')}: ★ ${fmt(boardPeriod === 'all' ? totalStars() : (save.lbBest[col] || 0))}`;
   const msg = text => { list.textContent = ''; list.append(el('li', 'empty', text)); };
   if(!FS || !player){ msg(t('lb_app_only')); return; }
   msg(t('lb_loading'));
+  const all = LB.cols().all;
+  if((save.lbBest[all] || 0) !== totalStars()){ save.lbBest[all] = totalStars(); persist(); await LB.push(); } // stars from before the star leaderboard
   try {
     const rows = await LB.load(col);
     if(boardPeriod !== p && p) return;
@@ -2840,7 +2852,7 @@ async function openBoard(p){
     rows.forEach((r, i) => {
       const li = el('li', r.id === player.uid ? 'me' : '');
       const medal = ['🥇','🥈','🥉'][i] || String(i + 1);
-      li.append(el('span', 'rk', medal), el('span', 'nm', r.id === player.uid ? `${r.name} (${t('lb_you')})` : (r.name || '—')), el('span', 'sc', fmt(r.score || 0)));
+      li.append(el('span', 'rk', medal), el('span', 'nm', r.id === player.uid ? `${r.name} (${t('lb_you')})` : (r.name || '—')), el('span', 'sc', '★ ' + fmt(r.score || 0)));
       list.append(li);
     });
   } catch(e){ msg(t('lb_error')); }

@@ -1581,21 +1581,26 @@ const Ads = {
     $('adOverlay').hidden = false; $('adLabel').textContent = t('loading_ad'); $('adCount').textContent = '';
     try {
       const done = this.listen(A, 'onRewardedVideoAdDismissed', 'onRewardedVideoAdFailedToShow', 'onRewardedVideoAdReward');
-      await A.prepareRewardVideoAd({adId: this.ids().reward, isTesting: AD_TESTING});
+      // give up after 12 s instead of leaving the player on the loading screen
+      await Promise.race([A.prepareRewardVideoAd({adId: this.ids().reward, isTesting: AD_TESTING}), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 12000))]);
       $('adOverlay').hidden = true;
       await A.showRewardVideoAd();
       return await done;
     } catch(e){ $('adOverlay').hidden = true; note(t('ad_unavailable')); return false; }
   },
+  // the interstitial is loaded in the background during the run, so it never holds up the results screen
+  interReady: false, interLoading: false,
+  async preloadInter(){
+    if(!this.plugin || this.interReady || this.interLoading || save.noAds || isVip()) return;
+    this.interLoading = true;
+    try { await this.plugin.prepareInterstitial({adId: this.ids().inter, isTesting: AD_TESTING}); this.interReady = true; } catch(e){}
+    this.interLoading = false;
+  },
   async interstitial(){
     if(!this.plugin) return demoAd(2);
-    const A = this.plugin;
-    try {
-      const done = this.listen(A, 'interstitialAdDismissed', 'interstitialAdFailedToShow');
-      await A.prepareInterstitial({adId: this.ids().inter, isTesting: AD_TESTING});
-      await A.showInterstitial();
-      await done; return true;
-    } catch(e){ return false; }
+    if(!this.interReady) return false; // not loaded yet: skip it this time
+    this.interReady = false;
+    try { await this.plugin.showInterstitial(); return true; } catch(e){ return false; }
   },
 };
 function demoAd(secs){
@@ -1826,6 +1831,7 @@ function updateMenu(){
 function begin(use){
   use = use || {};
   if(!online){ $('offline').hidden = false; return; }
+  Ads.preloadInter();
   initAudio(); clearInterval(offerTimer);
   if(curThemeKey !== activeThemeKey()) applyTheme();
   GRAVITY = (mode === 'level' && worldOf(level) === 4) ? 15 : 28; // low gravity in space
@@ -1922,12 +1928,12 @@ async function finishRun(reason){
     save.newBest = score > save.best; if(save.newBest) save.best = score;
   }
   persist();
-  if(reason !== 'win' && shouldShowInterstitial()){
-    save.sinceInter = 0; save.lastInter = Date.now(); persist();
-    showScreen(null);
-    await Ads.interstitial();
-  }
+  // results first; the ad (if one is already loaded) opens on top of them and closes back to them
   reason === 'win' ? showWin(win) : showOver(reason);
+  if(reason !== 'win' && shouldShowInterstitial() && (Ads.interReady || !Ads.plugin)){
+    save.sinceInter = 0; save.lastInter = Date.now(); persist();
+    Ads.interstitial();
+  }
 }
 function setDoubleBtn(id){
   const b = $(id); b.hidden = lastEarned <= 0; b.disabled = false;

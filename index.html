@@ -950,7 +950,14 @@ const postMat = new THREE.MeshLambertMaterial({color:0xff4f7b});
 const cloudPickMat = new THREE.MeshLambertMaterial({color:0xffffff, emissive:0x667788});
 const WM = {
   boulder:new THREE.MeshLambertMaterial({color:0xb07a44}), snow:new THREE.MeshLambertMaterial({color:0xffffff, emissive:0x223344}),
-  cactus:new THREE.MeshLambertMaterial({color:0x3f9a4a}), ice:new THREE.MeshPhongMaterial({color:0xbfeaff, transparent:true, opacity:.7, shininess:150, specular:0xffffff, depthWrite:false}),
+  cactus:new THREE.MeshLambertMaterial({color:0x3f9a4a}), ice:new THREE.MeshPhongMaterial({map:(() => { // clear blue ice with cracks, easy to see on the snow road
+    const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+    const gr = g.createLinearGradient(0,0,256,256); gr.addColorStop(0,'#3aa8ff'); gr.addColorStop(.5,'#7fd0ff'); gr.addColorStop(1,'#2b8fe8'); g.fillStyle = gr; g.fillRect(0,0,256,256);
+    g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 3;
+    for(let i=0;i<7;i++){ g.beginPath(); let x = Math.random()*256, y = Math.random()*256; g.moveTo(x,y); for(let j=0;j<4;j++){ x += (Math.random()-.5)*90; y += (Math.random()-.5)*90; g.lineTo(x,y); } g.stroke(); }
+    g.fillStyle = 'rgba(255,255,255,.35)'; for(let i=0;i<5;i++){ g.save(); g.translate(Math.random()*256, Math.random()*256); g.rotate(-.7); g.fillRect(-40,-4,80,8); g.restore(); }
+    g.strokeStyle = '#ffffff'; g.lineWidth = 10; g.strokeRect(0,0,256,256);
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })(), transparent:true, opacity:.88, shininess:160, specular:0xffffff, depthWrite:false}),
   icicle:new THREE.MeshPhongMaterial({color:0xcff2ff, shininess:150, specular:0xffffff, transparent:true, opacity:.9}),
   warn:new THREE.MeshBasicMaterial({color:0xff3b30, transparent:true, opacity:.6, depthWrite:false}),
   lava:new THREE.MeshBasicMaterial({color:0xff6a00}), lavaHot:new THREE.MeshBasicMaterial({color:0xffc531}),
@@ -1441,8 +1448,18 @@ function makeItemMesh(it){
   if(ABIL_TYPES.has(it.type)) return abilityMesh(it.type);
   if(it.type === 'roller') return new THREE.Mesh(it.kind === 'snowball' ? new THREE.SphereGeometry(it.r, 20, 14) : new THREE.DodecahedronGeometry(it.r, 1), it.kind === 'snowball' ? WM.snow : WM.boulder);
   if(it.type === 'ice'){
-    const geo = new THREE.PlaneGeometry(2*it.base.w - 0.2, it.len); geo.rotateX(-Math.PI/2); geo.translate(0, 0.04, it.len/2);
-    return new THREE.Mesh(geo, WM.ice);
+    // follows the road up and down and around curves, so it never sinks under the road
+    const f = it.base, ch = Math.cos(f.h), sh = Math.sin(f.h), pos = [], uv = [], idx = [], N = Math.ceil(it.len);
+    for(let j=0;j<=N;j++){
+      const k = Math.min(it.i + j*it.len/N, T.x.length - 2), kk = Math.floor(k);
+      for(const side of [-1, 1]){
+        const p = P(kk, side*(T.w[kk] - 0.1), 0.06), dx = p[0] - f.x, dz = p[2] - f.z;
+        pos.push(dx*ch - dz*sh, p[1] - f.y, dx*sh + dz*ch); uv.push(side < 0 ? 0 : 1, j/N*it.len/4);
+      }
+      if(j < N){ const a = j*2; idx.push(a, a+1, a+2, a+1, a+3, a+2); }
+    }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+    it.geo = geo; const m = new THREE.Mesh(geo, WM.ice); m.material.side = THREE.DoubleSide; return m;
   }
   if(it.type === 'dropper'){
     const g = new THREE.Group();
@@ -1535,6 +1552,7 @@ function placeItem(it){
 function disposeChunk(c){
   const ch = chunks.get(c); if(!ch) return;
   scene.remove(ch.group); ch.geos.forEach(g=>g.dispose()); chunks.delete(c);
+  for(const it of act) if(it.chunk === c && it.geo) it.geo.dispose();
   for(const it of act) if(it.chunk === c && it.type === 'gate') it.mesh.traverse(o => { if(o.geometry) o.geometry.dispose(); if(o.material){ if(o.material.map) o.material.map.dispose(); o.material.dispose(); } });
   act = act.filter(it => it.chunk !== c);
 }

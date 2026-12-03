@@ -1037,7 +1037,7 @@ function resetTrack(){
   T = {x:[0], z:[0], h:[0], w:[4.2], wl:[1], wr:[1]};
   curv = 0; targetCurv = 0; secLeft = 0; secIdx = 0;
   cur = {tw:4.2, wl:1, wr:1, start:0};
-  pending = new Map(); levelCoinTotal = 0; grpId = 0;
+  pending = new Map(); levelCoinTotal = 0; grpId = 0; dangerZ = []; dangerShown = 0;
 }
 function genTo(n){
   while(T.x.length <= n){
@@ -1060,7 +1060,7 @@ function addItem(it){const c = Math.floor(it.i/CH); if(!pending.has(c)) pending.
 
 function newSection(i){
   secIdx++;
-  const d = mode === 'level' ? levelD : Math.min(1, i/3200);
+  const d = mode === 'level' ? levelD : Math.min(1, i/2000);
   const len = secIdx === 1 ? 80 : Math.floor(grand(60,120));
   secLeft = len;
   targetCurv = secIdx === 1 ? 0 : (rng() < 0.25 ? 0 : (rng()<0.5?-1:1)*grand(0.008, 0.018 + 0.006*d));
@@ -1069,7 +1069,7 @@ function newSection(i){
     const q = rng();
     if(q < 0.14 + 0.12*d){ wl = 0; wr = 0; }
     else if(q < 0.32 + 0.1*d){ if(rng()<0.5) wl = 0; else wr = 0; }
-    else if(rng() < ((mode === 'level' ? worldOf(level) : zoneN(i)) >= 1 ? 0.5 : 0.3)) tw = 3.0; // narrower roads from the desert on
+    else if(rng() < ((mode === 'level' ? worldOf(level) >= 1 : i > 300) ? 0.5 : 0.3)) tw = 3.0; // narrower roads from the desert on
   }
   cur = {tw, wl, wr, start:i};
   const W = Math.min(tw, T.w[i-1]);
@@ -1081,6 +1081,11 @@ function newSection(i){
       const b = 4 + ZONE_LEN*Math.ceil((k - 16)/ZONE_LEN);
       if(b > 4 && k > b - 34 && k < b + 16){ k = b + 16; continue; }
     }
+    if(mode === 'endless' && k > 600 && secIdx > 2 && k + 70 < end && rng() < 0.2){
+      const nb = 4 + ZONE_LEN*Math.ceil((k - 4)/ZONE_LEN);
+      if(k + 80 < nb - 34 && k + 70 < end){ k = dangerZone(k, W); continue; }
+    }
+    if(mode === 'endless' && k > 1000 && secIdx > 2 && rng() < 0.14){ k += combo(k, W, d) + 10 - 5.5*d; continue; }
     let used, p = rng();
     const zc = zoneN(k), wd = mode === 'level' ? worldOf(level) : (zc >= 5 ? (zoneIdx(k) || 1 + Math.floor(rng()*4)) : zc);
     const wmax = mode === 'endless' && zc >= 5 ? 4 : wd;
@@ -1098,9 +1103,30 @@ function newSection(i){
     else if(p < 0.84) used = secIdx > 3 ? hammer(k, W, d) : coinsLine(k, W);
     else if(p < 0.92) used = ramp(k, W);
     else used = boost(k, W);
-    k += used + (mode === 'level' ? 10 : 11) - 5*d; // obstacles closer together in levels
+    k += used + 10 - 5.5*d; // obstacles get closer together
   }
 }
+/* two obstacles right after each other (from 1000 m) */
+function combo(k, W, d){
+  const c = Math.floor(rng()*4);
+  if(c === 0){ const a = hammer(k, W, d); return a + lavaPit(k + a, W); }
+  if(c === 1){ const a = single(k, W); return a + 3 + fireballs(k + a + 3, W, d); }
+  if(c === 2){ const a = hurdle(k, W); return a + 3 + movers(k + a + 3, W, d); }
+  const a = roller(k, W, d, 'boulder'); return a + 2 + (rng() < 0.5 ? laser(k + a + 2, W, d) : lavaPit(k + a + 2, W));
+}
+/* danger zone: 60 m of hard obstacles, coins count double */
+let dangerZ = [];
+function dangerZone(k, W){
+  const a = k, b = k + 60;
+  dangerZ.push([a, b]); addItem({type:'danger', i:a, u:0, len:60}); addItem({type:'danger', i:b, u:0, end:true});
+  k += 6;
+  while(k < b - 6){
+    const r = rng(), used = r < 0.25 ? hammer(k, W, 1) : r < 0.45 ? movers(k, W, 1) : r < 0.6 ? lavaPit(k, W) : r < 0.75 ? fireballs(k, W, 1) : r < 0.88 ? gate(k, W) : hurdle(k, W);
+    k += used + 5;
+  }
+  return b + 8;
+}
+const inDanger = x => dangerZ.some(z => x >= z[0] && x <= z[1]);
 function block(i,u,hu,hs,h,extra){addItem(Object.assign({type:'block', i, u, hu, hs, h, grp:++grpId, mat:blockMats[Math.floor(Math.random()*blockMats.length)]}, extra||{}));}
 function coin(i,u,hy){ addItem({type:'coin', i, u, hy:hy||1.05}); if(i < finishS) levelCoinTotal++; }
 function coinsLine(k,W){
@@ -1148,14 +1174,14 @@ function gate(k,W){
 function movers(k,W,d){
   for(let j=0;j<2;j++){
     const hu = 0.85;
-    block(k + j*12, 0, hu, 0.75, 1.2, {mover:true, amp:W-hu-0.05, sp:grand(1.3,1.8)+1.3*d, ph:vph(6), mat:moverMat});
+    block(k + j*12, 0, hu, 0.75, 1.2, {mover:true, amp:W-hu-0.05, sp:grand(1.4,1.9)+1.7*d, ph:vph(6), mat:moverMat});
   }
   return 24;
 }
 /* swinging hammer: hangs from a gantry and swings across the road */
 const HAMMER = {pivot:5.6, arm:4.6, head:0.75};
 function hammer(k, W, d){
-  addItem({type:'hammer', i:k, u:0, sp:grand(1.5,2.1) + 0.7*d, ph:vph(6), amp:0.85, ang:0, grp:++grpId});
+  addItem({type:'hammer', i:k, u:0, sp:grand(1.6,2.2) + 1.0*d, ph:vph(6), amp:0.85, ang:0, grp:++grpId});
   [-6,-3,4,7].forEach(o => coin(k+o, 0));
   return 10;
 }
@@ -1200,7 +1226,7 @@ function geyser(k, W, d){
   return 10;
 }
 function fireballs(k, W, d){
-  for(let j=0;j<2;j++) addItem({type:'fireball', i:k + j*8, u:0, amp:W - 0.7, sp:grand(1.6,2.2) + d, ph:vph(6), grp:++grpId});
+  for(let j=0;j<2;j++) addItem({type:'fireball', i:k + j*8, u:0, amp:W - 0.7, sp:grand(1.7,2.3) + 1.4*d, ph:vph(6), grp:++grpId});
   return 14;
 }
 function lavaPit(k, W){
@@ -1437,6 +1463,14 @@ const GATE_MK={
   return g;},
 };
 
+const dangerMats = {};
+function dangerTex(end){
+  const k = end ? 'e' : 's'; if(dangerMats[k]) return dangerMats[k];
+  const c = document.createElement('canvas'); c.width = 512; c.height = 64; const x = c.getContext('2d');
+  for(let i=0;i<16;i++){ x.fillStyle = i%2 ? '#1a1a1a' : (end ? '#38e07b' : '#ffd23f'); x.beginPath(); x.moveTo(i*40-20,64); x.lineTo(i*40+12,0); x.lineTo(i*40+44,0); x.lineTo(i*40+12,64); x.fill(); }
+  x.fillStyle = 'rgba(0,0,0,.75)'; x.fillRect(150,8,212,48); x.fillStyle = '#fff'; x.font = '900 34px sans-serif'; x.textAlign = 'center'; x.fillText(end ? '✓' : '⚠', 256, 46);
+  return dangerMats[k] = new THREE.MeshLambertMaterial({map:new THREE.CanvasTexture(c)});
+}
 function gateMesh(it){
   const z = zoneIdx(it.i), anims = [];
   const g = GATE_MK[ZONE_IDS[z]](Math.max(2.6, T.w[it.i]), ZONE_ICON[z] + ' ' + t('zone_' + ZONE_IDS[z]), t('gate_sub', {n: fmt(it.i - 4)}), anims);
@@ -1444,6 +1478,13 @@ function gateMesh(it){
 }
 function makeItemMesh(it){
   if(it.type === 'gate') return gateMesh(it);
+  if(it.type === 'danger'){
+    const g = new THREE.Group(), w = it.base.w, col = it.end ? 0x38e07b : 0xff2a3a;
+    for(const sx of [-1,1]){ const p = new THREE.Mesh(unitBox, WM.post); p.position.set(sx*(w + 0.4), 1.6, 0); p.scale.set(0.35, 3.2, 0.35); g.add(p); }
+    const bar = new THREE.Mesh(unitBox, dangerTex(it.end)); bar.scale.set(2*w + 1.2, 0.7, 0.2); bar.position.y = 3.3; g.add(bar);
+    const line = new THREE.Mesh(new THREE.PlaneGeometry(2*w, 0.5), new THREE.MeshBasicMaterial({color:col, transparent:true, opacity:.75})); line.rotation.x = -Math.PI/2; line.position.y = 0.05; g.add(line);
+    return g;
+  }
   if(it.type === 'block'){ if(it.cactus) return cactusMesh(); const m = new THREE.Mesh(unitBox, it.mat); m.scale.set(it.hu*2, it.h, it.hs*2); return m; }
   if(ABIL_TYPES.has(it.type)) return abilityMesh(it.type);
   if(it.type === 'roller') return new THREE.Mesh(it.kind === 'snowball' ? new THREE.SphereGeometry(it.r, 20, 14) : new THREE.DodecahedronGeometry(it.r, 1), it.kind === 'snowball' ? WM.snow : WM.boulder);
@@ -2023,7 +2064,7 @@ function startRun(){
   mode = 'endless'; level = 0; prepare();
 }
 /* passing a gate: new place, +50 coins, a prize ball the first time */
-let gatesPassed = 0, speedStep = 0;
+let gatesPassed = 0, speedStep = 0, dangerShown = 0;
 function passGate(n){
   gatesPassed = n;
   const z = n % 5, dist = n*ZONE_LEN;
@@ -2037,14 +2078,13 @@ function passGate(n){
   showBanner('fire', ZONE_ICON[z] + ' ' + t('zone_' + ZONE_IDS[z]), t('gate_sub', {n: fmt(dist)}) + ' · ' + sub);
   tone(520, 1040, 0.35, 'triangle', 0.1); tone(780, 1560, 0.3, 'sine', 0.08, 0.12); haptic('boost');
 }
-/* hearts: 5, one is used for every level you lose, one comes back every 20 minutes; VIP has unlimited */
+/* hearts: 5, every run uses one; all 5 come back 20 minutes after the first one is used; VIP has unlimited */
 const MAX_HEARTS = 5, HEART_MS = 20*60*1000, REFILL_GEMS = 10;
 function regenHearts(){
   if(save.hearts == null) save.hearts = MAX_HEARTS;
   if(save.hearts >= MAX_HEARTS){ save.heartAt = 0; return; }
   if(!save.heartAt) save.heartAt = Date.now();
-  const n = Math.floor((Date.now() - save.heartAt)/HEART_MS);
-  if(n > 0){ save.hearts = Math.min(MAX_HEARTS, save.hearts + n); save.heartAt = save.hearts >= MAX_HEARTS ? 0 : save.heartAt + n*HEART_MS; persist(); }
+  if(Date.now() - save.heartAt >= HEART_MS){ save.hearts = MAX_HEARTS; save.heartAt = 0; persist(); } // all hearts refill together
 }
 const heartLeft = () => save.hearts >= MAX_HEARTS || !save.heartAt ? 0 : HEART_MS - (Date.now() - save.heartAt);
 const mmss = ms => { const x = Math.max(0, Math.ceil(ms/1000)); return `${Math.floor(x/60)}:${String(x%60).padStart(2,'0')}`; };
@@ -2595,7 +2635,7 @@ window.addEventListener('keyup', e => { keys[e.code] = false; });
 /* ---------- update ---------- */
 const axR = new THREE.Vector3(), axF = new THREE.Vector3(), q = new THREE.Quaternion();
 function collectCoin(it){
-  it.alive = false; it.mesh.visible = false; runCoins += fireT > 0 ? 2 : 1; burst(it.mesh.position, fireT > 0 ? 0xffa53a : 0xffe066);
+  it.alive = false; it.mesh.visible = false; runCoins += (fireT > 0 ? 2 : 1)*(mode === 'endless' && inDanger(s) ? 2 : 1); burst(it.mesh.position, fireT > 0 ? 0xffa53a : 0xffe066);
   tone(880 + (runCoins % 5)*60, 1500 + (runCoins % 5)*60, 0.12, 'sine', 0.1); haptic('coin');
 }
 function rollBall(f, ds, du){
@@ -2607,10 +2647,11 @@ function update(dt){
   time += dt;
   if(state === 'play'){
     runTime += dt;
-    const st = Math.min(16, Math.floor((s-4)/300));
+    const st = Math.min(18, Math.floor((s-4)/250));
     if(mode === 'endless' && st > speedStep){ speedStep = st; toast(t('faster')); tone(600, 1200, 0.2, 'triangle', 0.07); }
     if(mode === 'endless' && zoneN(s) > gatesPassed) passGate(zoneN(s));
-    const base = mode === 'level' ? Math.min(levelSpeed + (s-4)*0.002, 32) : 14 + st;
+    if(mode === 'endless'){ const z = dangerZ.find(z => s >= z[0] && s < z[0] + 2); if(z && dangerShown !== z[0]){ dangerShown = z[0]; showBanner('fire', '⚠️ ' + t('danger_title'), t('danger_sub')); tone(220, 440, 0.3, 'square', 0.07); haptic('boost'); } }
+    const base = mode === 'level' ? Math.min(levelSpeed + (s-4)*0.002, 32) : 16 + st;
     rocketT = Math.max(0, rocketT - dt); starT = Math.max(0, starT - dt); djumpT = Math.max(0, djumpT - dt);
     boostT = Math.max(0, boostT - dt); magnetT = Math.max(0, magnetT - dt); invuln = Math.max(0, invuln - dt);
     const want = base * (boostT > 0 ? 1.5 : 1);

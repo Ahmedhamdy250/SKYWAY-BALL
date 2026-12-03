@@ -26,6 +26,23 @@
   color-scheme:light;
 }
 :root[data-ui="dark"]{--ink:#e3e8ff;--ink-soft:#9ea9d8;--glass:rgba(20,26,62,.9);--chip:rgba(255,255,255,.08);color-scheme:dark}
+:root[data-space="1"]{--ink:#eef2ff;--ink-soft:#a9b6e8;--glass:rgba(16,12,48,.86);--chip:rgba(255,255,255,.08);--sky:#07051a}
+:root[data-space="1"] .card{border:1.5px solid rgba(127,227,255,.35);box-shadow:0 0 34px rgba(123,92,255,.35),inset 0 0 24px rgba(127,227,255,.06)}
+:root[data-space="1"] .pill,:root[data-space="1"] .icon-btn{border:1.5px solid rgba(127,227,255,.4);box-shadow:0 0 12px rgba(127,227,255,.25)}
+:root[data-space="1"] .overlay{background:radial-gradient(circle at 50% 30%,rgba(123,92,255,.18),rgba(4,3,16,.55))}
+:root[data-space="1"] h1,:root[data-space="1"] h2{text-shadow:0 0 14px rgba(123,92,255,.8)}
+.st-row{display:flex;align-items:center;gap:10px;background:var(--chip);border-radius:16px;padding:9px 10px;margin:7px 0;border:2px solid transparent;text-align:start;cursor:pointer}
+.st-row.on{border-color:#38e07b;box-shadow:0 0 14px rgba(56,224,123,.45)}
+.st-row .chk{flex:none;width:26px;height:26px;border-radius:8px;border:2px solid #38e07b;display:grid;place-items:center;font-weight:900;color:#38e07b}
+.st-row .ic{flex:none;font-size:28px;width:40px;text-align:center}
+.st-row .g{flex:1;min-width:0}.st-row .g b{display:block;font-size:1rem}.st-row .g small{display:block;color:var(--ink-soft);font-size:.78rem}
+.st-row .tag2{display:inline-block;font-size:.7rem;font-weight:800;border-radius:8px;padding:1px 7px;margin-top:3px;background:rgba(127,227,255,.15);color:#7fe3ff}
+.st-row .pips{margin-top:4px}.st-row .pips i.on{background:#38e07b;box-shadow:0 0 6px #38e07b}
+#station .card{padding:16px 14px}
+.act-bar{position:fixed;inset-inline-end:max(16px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 90px);display:flex;flex-direction:column;gap:12px;z-index:4}
+.act-btn{pointer-events:auto;width:62px;height:62px;border-radius:50%;border:2px solid #7fe3ff;background:rgba(16,12,48,.8);color:#fff;font-size:28px;position:relative;box-shadow:0 0 16px rgba(127,227,255,.5);cursor:pointer}
+.act-btn b{position:absolute;bottom:-4px;inset-inline-end:-4px;background:#ff3dcf;border-radius:10px;font-size:.75rem;padding:1px 6px;font-family:var(--display)}
+.act-btn:disabled{opacity:.35;box-shadow:none}
 html,body{height:100%;margin:0;overflow:hidden;background:var(--sky);color:var(--ink);font-family:var(--display)}
 [hidden]{display:none!important}
 button{font-family:var(--display)}
@@ -355,6 +372,7 @@ img.swatch{background:none;box-shadow:none}
         <div class="wide"><span class="sw" style="background:repeating-linear-gradient(45deg,#ffc531 0 4px,#14204a 4px 8px);clip-path:polygon(0 100%,100% 100%,100% 0)"></span><span data-i18n="legend_ramp"></span></div>
         <div class="wide"><span class="sw fire"></span><span data-i18n="legend_fire"></span></div>
         <div class="wide"><span data-i18n="legend_powers"></span></div>
+        <div class="wide"><span data-i18n="legend_ring"></span></div>
         <div class="wide"><span class="sw edge"></span><span data-i18n="legend_edge"></span></div>
         <div class="wide"><span class="sw gate"></span><span data-i18n="legend_gate"></span></div>
       </div>
@@ -391,8 +409,8 @@ img.swatch{background:none;box-shadow:none}
 <div class="overlay" id="settings" hidden>
   <div class="card">
     <h2 data-i18n="settings"></h2>
-    <div class="set-label" data-i18n="theme"></div>
-    <div class="themes" id="themeList"></div>
+    <div class="set-label" data-i18n="theme" hidden></div>
+    <div class="themes" id="themeList" hidden></div>
     <label class="set-label" for="langSel" data-i18n="language"></label>
     <select id="langSel"></select>
     <div class="toggle-row"><span id="sfxLbl" data-i18n="sound_fx"></span><button class="switch" id="sfxSw" role="switch" aria-labelledby="sfxLbl"></button></div>
@@ -503,6 +521,17 @@ img.swatch{background:none;box-shadow:none}
     <button class="btn mint" id="dailyClaim" data-i18n="claim"></button>
   </div>
 </div>
+
+<div class="overlay" id="station" hidden>
+  <div class="card">
+    <h2 data-i18n="station_title"></h2>
+    <p data-i18n="station_sub"></p>
+    <div id="stList"></div>
+    <button class="btn" id="stGo"></button>
+    <button class="link-btn" id="stBack" data-i18n="menu"></button>
+  </div>
+</div>
+<div class="act-bar" id="actBar" hidden></div>
 
 <div class="overlay" id="ready" hidden>
   <div class="card">
@@ -701,6 +730,16 @@ Object.assign(THEMES, {
     sand:'#5a5a7a', grass:'#8a7ab0', leaf:'#9a8aff', trunk:'#5a4a8a', rock:'#7a7a9a',
     wall:['#3a2a7a','#4a3a8a','#ff5af0','#2a1a5a','#5a4a9a','#1a1040'], pillar:'#3a2a6a', cloud:['#4a3a8a','#100830'],
     blocks:[['#7a5cff','#4e36c4'],['#3fc1c9','#22868c'],['#ff5af0','#b030a8'],['#5b8cff','#2f5ad1'],['#c0c0ff','#7a7ab0']]},
+  cosmos:{ui:'dark', space:true, sky:['#02020a','#0a0a2a','#1c1248'], fog:'#0c0a2a', hemi:['#c0b0ff','#1a1040',0.9], sun:['#ffffff',0.7],
+    road:['#121848','#7fe3ff','#ff5af0'], water:['#07061a','rgba(220,220,255,.7)'], shallow:'#2a1a5a',
+    sand:'#5a5a7a', grass:'#8a7ab0', leaf:'#9a8aff', trunk:'#5a4a8a', rock:'#5a5470',
+    wall:['#1a1446','#241a5a','#7fe3ff','#120c34','#2a2070','#0a0820'], pillar:'#120c30', cloud:['#3a2a8a','#120830'],
+    blocks:[['#232a66','#7fe3ff'],['#3a1a5a','#ff5af0'],['#173a5a','#38e07b'],['#2a2a4a','#ffd23f'],['#2e2266','#b98cff']]},
+  cosmos_gold:{ui:'dark', space:true, sky:['#05030a','#1a0f05','#3a2408'], fog:'#140c04', hemi:['#ffe9b0','#2a1a08',0.9], sun:['#ffe9a8',0.8],
+    road:['#2a1c06','#ffd75a','#ff9a3d'], water:['#07061a','rgba(220,220,255,.7)'], shallow:'#2a1a5a',
+    sand:'#7a6a4a', grass:'#b8902a', leaf:'#ffd75a', trunk:'#6a4a1a', rock:'#6a5a3a',
+    wall:['#2a1a06','#3a2408','#ffd75a','#1a1004','#4a3010','#0a0602'], pillar:'#1a1004', cloud:['#6a4a1a','#1a1004'],
+    blocks:[['#3a2a08','#ffd75a'],['#2a1a3a','#ff9a3d'],['#3a2a10','#fff0b0'],['#2a1a08','#ffb347'],['#30200a','#ffe9a8']]},
   gold:{ui:'dark', sky:['#2a1a05','#8a5a10','#f2c14e'], fog:'#e0a93a', hemi:['#fff0c0','#5a3a10',0.85], sun:['#ffe9a8',0.8],
     road:['#d4a017','#e6b422','#a87a0a','#fff6d0'], water:['#4a1a6a','rgba(255,215,100,.5)'], shallow:'#7a4a9a',
     sand:'#e6c36a', grass:'#b8902a', leaf:'#8a6a1a', trunk:'#6a4a1a', rock:'#f2d58a',
@@ -720,7 +759,7 @@ const ZONE_LEN = 500, ZONE_KEYS = [null, 'w_desert', 'w_snow', 'w_volcano', 'w_s
 const ZONE_ICON = ['🏝️','🌵','❄️','🌋','🚀'];
 const zoneN = i => Math.max(0, Math.floor((i - 4)/ZONE_LEN)); // gates passed
 const zoneIdx = i => zoneN(i) % 5;
-const zoneKeyOf = z => ZONE_KEYS[z] || settings.theme;
+const zoneKeyOf = z => settings.theme === 'gold' ? 'cosmos_gold' : 'cosmos'; // v3.0: one space track, no gates
 const PRIZE_AT = {dune:500, frost:1000, magma:1500, cosmic:2000, tropic:2500, comet:5000};
 const worldOf = n => Math.min(WORLDS.length - 1, Math.floor((Math.max(1, n) - 1)/PER_WORLD));
 const firstOf = w => w*PER_WORLD + 1;
@@ -871,6 +910,25 @@ const ownsBall = id => BALLS[id].vip ? vipStyle() : save.balls.includes(id);
 if(!BALLS[save.ball] || !ownsBall(save.ball)) save.ball = 'classic';
 
 /* ---------- textures ---------- */
+function hexRoadTexture(r){
+  const [c,g] = mkCanvas(256,256);
+  g.fillStyle = r[0]; g.fillRect(0,0,256,256);
+  g.strokeStyle = r[1]; g.globalAlpha = .55; g.lineWidth = 3;
+  const hx = (cx, cy, rr) => { g.beginPath(); for(let i=0;i<6;i++){ const a = Math.PI/3*i; g.lineTo(cx + rr*Math.cos(a), cy + rr*Math.sin(a)); } g.closePath(); g.stroke(); };
+  for(let i=-1;i<6;i++) for(let j=-1;j<7;j++) hx(i*48 + (j%2 ? 24 : 0), j*42, 22);
+  g.globalAlpha = 1; g.fillStyle = r[1]; g.fillRect(6,0,8,256); g.fillStyle = r[2]; g.fillRect(242,0,8,256);
+  g.globalAlpha = .5; g.fillStyle = '#ffffff'; g.fillRect(124,0,8,110);
+  g.globalAlpha = 1;
+  const tx = new THREE.CanvasTexture(c); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.anisotropy = maxAniso; return tx;
+}
+function nebulaTexture(th){
+  const [c,g] = mkCanvas(1024,1024);
+  const gr = g.createLinearGradient(0,0,0,1024); gr.addColorStop(0, th.sky[0]); gr.addColorStop(.6, th.sky[1]); gr.addColorStop(1, th.sky[2]); g.fillStyle = gr; g.fillRect(0,0,1024,1024);
+  const blobs = th === THEMES.cosmos_gold ? ['rgba(255,170,60,.28)','rgba(255,120,40,.2)','rgba(255,220,120,.18)'] : ['rgba(123,92,255,.38)','rgba(255,61,180,.26)','rgba(40,180,255,.24)'];
+  [[280,300,430],[760,220,380],[600,680,460]].forEach(([x,y,rr],i) => { const b = g.createRadialGradient(x,y,0,x,y,rr); b.addColorStop(0, blobs[i]); b.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle = b; g.fillRect(0,0,1024,1024); });
+  for(let i=0;i<900;i++){ g.fillStyle = `rgba(255,255,255,${Math.random()})`; const s = Math.random() < .96 ? 1.2 : 3; g.fillRect(Math.random()*1024, Math.random()*1024, s, s); }
+  const t = new THREE.CanvasTexture(c); return t;
+}
 function roadTexture(r){
   const [c,g] = mkCanvas(256,256);
   g.fillStyle=r[0]; g.fillRect(0,0,256,256);
@@ -1042,7 +1100,6 @@ function resetTrack(){
 function genTo(n){
   while(T.x.length <= n){
     const i = T.x.length;
-    if(mode === 'endless' && i > 4 && (i - 4) % ZONE_LEN === 0) addItem({type:'gate', i, u:0});
     if(secLeft <= 0) newSection(i);
     secLeft--;
     const ph = T.h[i-1];
@@ -1077,18 +1134,13 @@ function newSection(i){
   let k = i + (secIdx === 1 ? 24 : 12);
   const end = Math.min(i + len - 6, finishS - 14);
   while(k < end){
-    if(mode === 'endless'){ // keep the road clear around a gate
-      const b = 4 + ZONE_LEN*Math.ceil((k - 16)/ZONE_LEN);
-      if(b > 4 && k > b - 34 && k < b + 16){ k = b + 16; continue; }
-    }
     if(mode === 'endless' && k > 600 && secIdx > 2 && k + 70 < end && rng() < 0.2){
       const nb = 4 + ZONE_LEN*Math.ceil((k - 4)/ZONE_LEN);
-      if(k + 80 < nb - 34 && k + 70 < end){ k = dangerZone(k, W); continue; }
+      k = dangerZone(k, W); continue;
     }
     if(mode === 'endless' && k > 1000 && secIdx > 2 && rng() < 0.14){ k += combo(k, W, d) + 10 - 5.5*d; continue; }
     let used, p = rng();
-    const zc = zoneN(k), wd = mode === 'level' ? worldOf(level) : (zc >= 5 ? (zoneIdx(k) || 1 + Math.floor(rng()*4)) : zc);
-    const wmax = mode === 'endless' && zc >= 5 ? 4 : wd;
+    const wd = mode === 'level' ? worldOf(level) : Math.min(4, Math.floor((k - 4)/400)), wmax = wd; // space obstacles get added every 400 m
     if(secIdx > 2 && wd > 0 && p < 0.42){
       // obstacles of this place (mostly) and of the places before it
       used = worldPattern(rng() < 0.6 ? wd : 1 + Math.floor(rng()*wmax), k, W, d);
@@ -1101,7 +1153,7 @@ function newSection(i){
     else if(p < 0.65) used = open ? single(k, W) : gate(k, W);
     else if(p < 0.75) used = movers(k, W, d);
     else if(p < 0.84) used = secIdx > 3 ? hammer(k, W, d) : coinsLine(k, W);
-    else if(p < 0.92) used = ramp(k, W);
+    else if(p < 0.92) used = mode === 'endless' && rng() < 0.5 ? gravRing(k, W) : ramp(k, W);
     else used = boost(k, W);
     k += used + 10 - 5.5*d; // obstacles get closer together
   }
@@ -1127,6 +1179,11 @@ function dangerZone(k, W){
   return b + 8;
 }
 const inDanger = x => dangerZ.some(z => x >= z[0] && x <= z[1]);
+function gravRing(k, W){
+  addItem({type:'gring', i:k + 2, u:0});
+  for(let j=0;j<6;j++) addAirCoin(k + 5 + j*2.2, 2.2 + 3*Math.sin((j + 0.5)/6*Math.PI));
+  return 18;
+}
 function block(i,u,hu,hs,h,extra){addItem(Object.assign({type:'block', i, u, hu, hs, h, grp:++grpId, mat:blockMats[Math.floor(Math.random()*blockMats.length)]}, extra||{}));}
 function coin(i,u,hy){ addItem({type:'coin', i, u, hy:hy||1.05}); if(i < finishS) levelCoinTotal++; }
 function coinsLine(k,W){
@@ -1136,6 +1193,7 @@ function coinsLine(k,W){
   if(pick < 0.14){ addItem({type:'magnet', i:k, u:wave ? 0 : c, hy:1.1}); extra = 4; }
   else if(pick < 0.21){ addItem({type:'rain', i:k, u:wave ? 0 : c, hy:1.3}); extra = 4; }
   else if(pick < 0.29){ const av = availAbilities(); if(av.length){ addItem({type:av[Math.floor(rng()*av.length)], i:k, u:wave ? 0 : c, hy:1.2}); extra = 4; } }
+  else if(mode === 'endless' && pick < 0.39 + (hasLoad('gems2') ? 0.01*stLvl('gems2') : 0)){ addItem({type:'gem', i:k, u:wave ? 0 : c, hy:1.2}); extra = 4; }
   for(let j=0;j<n;j++) coin(k + extra + j*2.5, wave ? amp*Math.sin(j*0.6+ph) : c);
   return n*2.5 + extra;
 }
@@ -1195,6 +1253,12 @@ function ramp(k){
 /* ----- world obstacles ----- */
 function worldPattern(w, k, W, d){
   const r = rng();
+  if(mode === 'endless'){ // space track: asteroids, energy ice, meteors, plasma, lasers
+    if(w === 1) return r < 0.6 ? roller(k, W, d, 'boulder') : single(k, W);
+    if(w === 2) return r < 0.5 ? icePatch(k, W) : dropper(k, W, 'meteor');
+    if(w === 3) return r < 0.35 ? geyser(k, W, d) : r < 0.65 ? fireballs(k, W, d) : lavaPit(k, W);
+    return r < 0.55 ? laser(k, W, d) : dropper(k, W, 'meteor');
+  }
   if(w === 1) return r < 0.45 ? roller(k, W, d, 'boulder') : r < 0.85 ? cactus(k, W) : single(k, W);
   if(w === 2) return r < 0.35 ? roller(k, W, d, 'snowball') : r < 0.65 ? icePatch(k, W) : dropper(k, W, 'icicle');
   if(w === 3) return r < 0.35 ? geyser(k, W, d) : r < 0.65 ? fireballs(k, W, d) : lavaPit(k, W);
@@ -1285,7 +1349,7 @@ function palm(){
   return g;
 }
 function decoFor(x, z, zk){
-  const k = zk || curThemeKey;
+  let k = zk || curThemeKey; if(k.startsWith('cosmos')) k = 'w_space';
   if(k === 'w_desert' || k === 'w_snow' || k === 'w_volcano' || k === 'w_space'){
     const g = new THREE.Group(), r = rand(4,8);
     if(k === 'w_space'){
@@ -1478,6 +1542,16 @@ function gateMesh(it){
 }
 function makeItemMesh(it){
   if(it.type === 'gate') return gateMesh(it);
+  if(it.type === 'gring'){
+    const g = new THREE.Group(), col = curThemeKey === 'cosmos_gold' ? 0xffd75a : 0x38e07b;
+    const r = new THREE.Mesh(new THREE.TorusGeometry(1.7, 0.13, 10, 40), new THREE.MeshBasicMaterial({color:col})); r.position.y = 1.9; g.add(r);
+    const h = new THREE.Mesh(new THREE.TorusGeometry(1.7, 0.42, 10, 40), new THREE.MeshBasicMaterial({color:col, transparent:true, opacity:.22, blending:THREE.AdditiveBlending, depthWrite:false})); h.position.y = 1.9; g.add(h);
+    const pad = new THREE.Mesh(new THREE.CircleGeometry(1.3, 32), new THREE.MeshBasicMaterial({color:col, transparent:true, opacity:.4})); pad.rotation.x = -Math.PI/2; pad.position.y = 0.05; g.add(pad);
+    it.ring = r; it.halo = h; return g;
+  }
+  if(it.type === 'gem'){
+    const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.42, 0), new THREE.MeshLambertMaterial({color:0x7fe3ff, emissive:0x1a6a8a})); m.scale.y = 1.4; return m;
+  }
   if(it.type === 'danger'){
     const g = new THREE.Group(), w = it.base.w, col = it.end ? 0x38e07b : 0xff2a3a;
     for(const sx of [-1,1]){ const p = new THREE.Mesh(unitBox, WM.post); p.position.set(sx*(w + 0.4), 1.6, 0); p.scale.set(0.35, 3.2, 0.35); g.add(p); }
@@ -1637,18 +1711,19 @@ function setWorldFx(key){
   };
   if(key === 'w_snow'){ fxPoints = pts(700, [70, 30, 70], 0xffffff, 0.18); worldFx.add(fxPoints); }
   else if(key === 'w_volcano'){ fxPoints = pts(260, [70, 25, 70], 0xffa53a, 0.16); worldFx.add(fxPoints); }
-  else if(key === 'w_space'){
+  else if(key === 'w_space' || key.startsWith('cosmos')){
     const st = pts(1400, [600, 300, 600], 0xffffff, 0.9); st.material.sizeAttenuation = false; st.material.size = 2; worldFx.add(st);
     const p1 = new THREE.Mesh(new THREE.SphereGeometry(30, 32, 20), new THREE.MeshLambertMaterial({color:0xc070ff, emissive:0x301050})); p1.position.set(160, 70, 200); worldFx.add(p1);
     const ring = new THREE.Mesh(new THREE.TorusGeometry(46, 2.2, 8, 60), new THREE.MeshBasicMaterial({color:0xffd59a})); ring.position.copy(p1.position); ring.rotation.x = 1.2; worldFx.add(ring);
     const p2 = new THREE.Mesh(new THREE.SphereGeometry(12, 24, 16), new THREE.MeshLambertMaterial({color:0x5ad1ff, emissive:0x0a3050})); p2.position.set(-120, 45, 160); worldFx.add(p2);
   }
 }
+const HAZ = {lava:[0xff6a00, 0x6a2cff], lavaHot:[0xffc531, 0xff5af0], glow:[0xffc531, 0xff5af0], dark:[0x1a0a06, 0x0a0618], boulder:[0xb07a44, 0x5a5068]};
 function setMap(mat, tex){ if(mat.map) mat.map.dispose(); mat.map = tex; mat.needsUpdate = true; }
 let curThemeKey = null, zoneNow = 0; // zoneNow: the place of the current run (0 = islands)
 function activeThemeKey(){
   if(mode === 'level'){ const w = WORLDS[worldOf(level)]; if(w.theme) return w.theme; }
-  if(mode === 'endless') return zoneKeyOf(zoneNow);
+  if(mode === 'endless') return zoneKeyOf(0);
   return settings.theme;
 }
 function applyTheme(){
@@ -1656,17 +1731,20 @@ function applyTheme(){
   const th = THEMES[curThemeKey];
   setWorldFx(curThemeKey);
   if(scene.background) scene.background.dispose();
-  scene.background = skyTexture(th.sky);
+  scene.background = th.space ? nebulaTexture(th) : skyTexture(th.sky);
   scene.fog.color.set(th.fog);
   hemi.color.set(th.hemi[0]); hemi.groundColor.set(th.hemi[1]); hemi.intensity = th.hemi[2];
   sun.color.set(th.sun[0]); sun.intensity = th.sun[1];
-  setMap(roadMat, roadTexture(th.road));
+  setMap(roadMat, th.space ? hexRoadTexture(th.road) : roadTexture(th.road));
+  roadMat.emissive.set(th.space ? 0xffffff : 0x000000); roadMat.emissiveMap = th.space ? roadMat.map : null; roadMat.emissiveIntensity = th.space ? .32 : 1; roadMat.needsUpdate = true;
+  water.visible = !th.space; pillarMat.visible = !th.space;
+  for(const k in HAZ) WM[k].color.set(th.space ? HAZ[k][1] : HAZ[k][0]);
   th.blocks.forEach((b,i) => setMap(blockMats[i], gridTexture(b[0], b[1])));
   waterTex = waterTexture(th.water); waterTex.repeat.set(WREP, WREP); setMap(water.material, waterTex);
   ['wallA','wallB','wallTop','wallOut','side','under'].forEach((k,i) => C[k].set(th.wall[i]));
   pillarMat.color.set(th.pillar); cloudMat.color.set(th.cloud[0]); cloudMat.emissive.set(th.cloud[1]);
   ['shallow','sand','grass','leaf','trunk','rock'].forEach(k => dm[k].color.set(th[k]));
-  document.documentElement.dataset.ui = th.ui;
+  document.documentElement.dataset.ui = th.ui; document.documentElement.dataset.space = th.space ? '1' : '';
   document.documentElement.style.setProperty('--sky', th.fog);
 }
 function applyBall(){
@@ -1996,18 +2074,18 @@ function updateWallet(){
 }
 
 /* ---------- screens ---------- */
-const OVERLAYS = ['menu','levels','shop','settings','offer','over','win','paused','daily','ready','unlockDlg','exitDlg','wheel','login','board','guide','heartsDlg'];
+const OVERLAYS = ['station','menu','levels','shop','settings','offer','over','win','paused','daily','ready','unlockDlg','exitDlg','wheel','login','board','guide','heartsDlg'];
 function showScreen(id){
   OVERLAYS.forEach(o => { $(o).hidden = o !== id; });
-  $('wallet').hidden = !['menu','levels','shop','over','win','wheel'].includes(id);
+  $('wallet').hidden = !['menu','levels','shop','over','win','wheel','station'].includes(id); $('actBar').hidden = true;
   $('hud').hidden = true;
 }
-function showHud(){ $('hud').hidden = false; }
+function showHud(){ $('hud').hidden = false; $('actBar').hidden = !$('actBar').children.length; }
 $('readyGo').onclick = () => { click(); begin(readyPick); };
 $('readyBack').onclick = () => { click(); mode === 'level' ? openLevels() : showScreen('menu'); };
 function goMenu(){
   clearInterval(offerTimer);
-  mode = 'endless'; level = 0; state = 'menu'; zoneNow = 0; if(curThemeKey !== activeThemeKey()) applyTheme(); resetWorld(); GRAVITY = 28; updateMenu();
+  mode = 'endless'; level = 0; state = 'menu'; zoneNow = 0; if(curThemeKey !== activeThemeKey()) applyTheme(); resetWorld(); GRAVITY = 24; updateMenu(); clearActs();
   $('speed').classList.remove('on'); showScreen('menu'); applyLang(); maybeDaily(); updateWheelUI();
 }
 /* main menu: play the next level */
@@ -2041,12 +2119,14 @@ function begin(use){
   initAudio(); clearInterval(offerTimer);
   zoneNow = 0; gatesPassed = 0; speedStep = 0;
   if(curThemeKey !== activeThemeKey()) applyTheme();
-  GRAVITY = (mode === 'level' && worldOf(level) === 4) ? 15 : 28; // low gravity in space
+  GRAVITY = mode === 'level' ? (worldOf(level) === 4 ? 15 : 28) : stGravity(); // space: a little floaty
   resetWorld();
   state = 'play'; speed = 8; runCoins = 0; runTime = 0; shields = save.upg.shield; runMult = 1;
   continued = false; rewardedThisRun = false; doubled = false;
   for(const k in use){ if(use[k] && save.boosts[k] > 0) save.boosts[k]--; else delete use[k]; }
   if(use.shield1) shields++;
+  if(hasLoad('shield')) shields += ST.shield.val(stLvl('shield'));
+  runGems = 0; setupActs();
   if(use.magnet1) magnetT = UPG.magnet.val(save.upg.magnet);
   if(use.double) runMult = 2;
   if(use.headstart && mode === 'endless'){ s = 304; ensureChunks(); const f = fr(s); camH = f.h; placeCamera(f, 1, 0); invuln = 2; speed = 16; }
@@ -2058,24 +2138,83 @@ function begin(use){
   updateHud();
 }
 function startEndless(){ mode = 'endless'; level = 0; prepare(); }
-function startRun(){
+function startRun(direct){
   regenHearts();
-  if(!isVip() && save.hearts <= 0){ openHearts(() => startRun()); return; }
+  if(!isVip() && save.hearts <= 0){ openHearts(() => startRun(direct)); return; }
+  if(!direct){ openStation(); return; }
   mode = 'endless'; level = 0; prepare();
+}
+/* space station: take 2 powers into every run and upgrade them */
+const ST = {
+  shield:{icon:'🛡️', act:false, cur:'coins', cost:[800,1600,3200,6400], val:l => Math.ceil(l/2)},
+  magnet:{icon:'🧲', act:true, cur:'coins', cost:[600,1200,2400,4800], val:l => 4 + l*1.5},
+  rocket:{icon:'🚀', act:true, cur:'gems', cost:[5,10,20,40], val:l => +(2 + l*0.6).toFixed(1)},
+  slow:{icon:'🐢', act:true, cur:'gems', cost:[5,10,20,40], val:l => +(3 + l*0.7).toFixed(1)},
+  lowgrav:{icon:'🪐', act:false, cur:'gems', cost:[8,15,25,40], val:l => Math.round(l*6)},
+  gems2:{icon:'💎', act:false, cur:'gems', cost:[10,20,30,50], val:l => l},
+};
+const stLvl = id => (save.st && save.st[id]) || 1;
+const hasLoad = id => mode === 'endless' && (save.loadout || []).includes(id);
+const stGravity = () => 24 - (hasLoad('lowgrav') ? stLvl('lowgrav')*1.5 : 0);
+let runGems = 0;
+function openStation(){ if(!save.st) save.st = {}; if(!save.loadout) save.loadout = ['shield','magnet']; renderStation(); showScreen('station'); }
+function renderStation(){
+  const box = $('stList'); box.textContent = '';
+  for(const [id, p] of Object.entries(ST)){
+    const lvl = stLvl(id), on = save.loadout.includes(id);
+    const row = el('div', 'st-row' + (on ? ' on' : ''));
+    const info = el('div', 'g');
+    info.append(el('b', null, t('st_' + id)), el('small', null, t('st_' + id + '_d', {n: p.val(lvl)})), el('span', 'tag2', p.act ? t('st_active', {n: lvl >= 5 ? 2 : 1}) : t('st_passive')));
+    const pips = el('div', 'pips'); for(let i=0;i<5;i++) pips.append(el('i', i < lvl ? 'on' : '')); info.append(pips);
+    row.append(el('div', 'chk', on ? '✓' : ''), el('div', 'ic', p.icon), info);
+    if(lvl < 5){ const b = priceBtn(p.cur, p.cost[lvl - 1], e => { e.stopPropagation(); upgradeSt(id); }); row.append(b); }
+    else row.append(el('span', 'tier legendary', t('max')));
+    row.onclick = () => {
+      click(); const L = save.loadout;
+      if(L.includes(id)) L.splice(L.indexOf(id), 1); else { if(L.length >= 2) L.shift(); L.push(id); }
+      persist(); renderStation();
+    };
+    box.append(row);
+  }
+  $('stGo').textContent = t('st_go', {n: save.loadout.length});
+}
+function upgradeSt(id){
+  const p = ST[id], lvl = stLvl(id), cost = p.cost[lvl - 1];
+  if(lvl >= 5) return;
+  if(p.cur === 'gems'){ if(save.gems < cost){ note(t('not_enough')); haptic('ui'); return; } save.gems -= cost; }
+  else { if(save.coins < cost){ note(t('not_enough')); haptic('ui'); return; } save.coins -= cost; }
+  save.st[id] = lvl + 1; persist(); updateWallet(); tone(600, 1200, 0.18, 'triangle', 0.1); haptic('boost'); renderStation();
+}
+$('stGo').onclick = () => { initAudio(); click(); startRun(true); };
+$('stBack').onclick = () => { click(); showScreen('menu'); };
+/* active powers: buttons on the side of the screen during the run */
+function clearActs(){ $('actBar').textContent = ''; $('actBar').hidden = true; }
+function setupActs(){
+  clearActs(); if(mode !== 'endless') return;
+  for(const id of save.loadout || []){
+    const p = ST[id]; if(!p.act) continue;
+    let uses = stLvl(id) >= 5 ? 2 : 1;
+    const b = el('button', 'act-btn', p.icon); b.type = 'button'; const n = el('b', null, String(uses)); b.append(n);
+    b.setAttribute('aria-label', t('st_' + id));
+    b.onpointerdown = e => { e.stopPropagation(); e.preventDefault(); if(state !== 'play' || uses <= 0) return;
+      uses--; n.textContent = String(uses); b.disabled = uses <= 0; const v = p.val(stLvl(id));
+      if(id === 'magnet') magnetT = v; else if(id === 'rocket'){ rocketT = v; spawnSkyCoins(v); } else if(id === 'slow') slowT = v;
+      showBanner('gold', p.icon + ' ' + t('st_' + id), t('st_' + id + '_d', {n: v})); tone(300, 1200, 0.3, 'triangle', 0.1); haptic('boost'); };
+    $('actBar').append(b);
+  }
 }
 /* passing a gate: new place, +50 coins, a prize ball the first time */
 let gatesPassed = 0, speedStep = 0, dangerShown = 0;
 function passGate(n){
   gatesPassed = n;
   const z = n % 5, dist = n*ZONE_LEN;
-  zoneNow = z; flash(); applyTheme(); GRAVITY = z === 4 ? 15 : 28;
   runCoins += 50;
   let sub = t('gate_bonus');
   const prize = Object.keys(PRIZE_AT).find(b => PRIZE_AT[b] === dist && !save.balls.includes(b));
   if(prize){ save.balls.push(prize); sub += ' · 🎁 ' + t('b_' + prize); }
   if(n < 5 && n > (save.maxZone || 0)) save.maxZone = n;
   persist();
-  showBanner('fire', ZONE_ICON[z] + ' ' + t('zone_' + ZONE_IDS[z]), t('gate_sub', {n: fmt(dist)}) + ' · ' + sub);
+  showBanner(prize ? 'gold' : 'fire', '🏁 ' + t('meters_n', {n: fmt(dist)}), sub);
   tone(520, 1040, 0.35, 'triangle', 0.1); tone(780, 1560, 0.3, 'sine', 0.08, 0.12); haptic('boost');
 }
 /* hearts: 5, every run uses one; all 5 come back 20 minutes after the first one is used; VIP has unlimited */
@@ -2547,7 +2686,7 @@ function buyUpgrade(id){
 function buildSettings(){
   const tl = $('themeList'); tl.textContent = '';
   for(const [id, th] of Object.entries(THEMES)){
-    if(id.startsWith('w_')) continue; // world palettes are not player themes
+    if(id.startsWith('w_') || id.startsWith('cosmos')) continue; // world palettes are not player themes
     const b = document.createElement('button'); b.type = 'button'; b.className = 'theme' + (id === 'gold' && !vipStyle() ? ' vip-lock' : '');
     b.setAttribute('aria-pressed', String(id === settings.theme));
     const i = document.createElement('i');
@@ -2592,7 +2731,7 @@ $('shopBack').onclick = () => { click(); showScreen('menu'); };
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { click(); shopTab = b.dataset.tab; renderShop(); });
 $('contBtn').onclick = acceptContinue;
 $('noThanks').onclick = () => { if(state === 'offer' && !offerBusy){ offerBusy = true; clearInterval(offerTimer); finishRun(endReason); } };
-$('againBtn').onclick = () => { click(); startRun(); };
+$('againBtn').onclick = () => { click(); startRun(true); };
 $('menuBtn').onclick = () => { click(); goMenu(); };
 $('doubleBtn').onclick = () => doDouble('doubleBtn', 'oEarned');
 $('doubleBtn2').onclick = () => doDouble('doubleBtn2', 'winEarned');
@@ -2694,6 +2833,11 @@ function update(dt){
         if(s > it.i + 0.3 && s < it.i + it.len - 0.3 && jumpY < 0.15) hit = hit || it;
       } else if(it.type === 'laser'){
         if(it.active && Math.abs(it.i - s) < 0.5 && jumpY < 1.95) hit = hit || it;
+      } else if(it.type === 'gring'){
+        if(!it.used && Math.abs(it.i - s) < 0.9 && Math.abs(it.u - u) < 1.9 && jumpY < 3){
+          it.used = true; vy = Math.max(vy, 15); jumpY = Math.max(jumpY, 0.3);
+          tone(400, 1400, 0.35, 'triangle', 0.1); haptic('jump'); burst(ball.position, 0x38e07b, 14, 4, 1, 5, 0.6, 1.1);
+        }
       } else if(it.type === 'ice'){
         if(s >= it.i && s <= it.i + it.len) onIce = true;
       } else if(it.type === 'ramp' && s >= it.i && s <= it.i + RAMP.len){
@@ -2764,6 +2908,11 @@ function update(dt){
       } else if(ABIL_TYPES.has(it.type)){
         if(Math.abs(it.i - s) < 1.3 && Math.abs(it.u - u) < 1.5 && jumpY < 2.2){
           it.alive = false; it.mesh.visible = false; burst(it.mesh.position, 0xffffff, 14, 4, 1, 5, 0.6, 1.1); activateAbility(it.type);
+        }
+      } else if(it.type === 'gem'){
+        if(Math.abs(it.i - s) < 1.3 && Math.abs(it.u - u) < 1.5 && jumpY < 2.2){
+          it.alive = false; it.mesh.visible = false; const n = hasLoad('gems2') ? 2 : 1; save.gems += n; runGems += n; persist(); updateWallet();
+          burst(it.mesh.position, 0x7fe3ff, 14, 4, 1, 5, 0.6, 1.1); tone(1200, 2200, 0.2, 'sine', 0.1); haptic('coin'); toast('+' + n + ' 💎');
         }
       } else if(it.type === 'rain'){
         if(Math.abs(it.i - s) < 1.3 && Math.abs(it.u - u) < 1.4 && jumpY < 1.8){
@@ -2887,7 +3036,7 @@ function update(dt){
     worldFx.position.copy(camera.position);
     if(fxKind !== 'w_space'){ const a = fxPoints.geometry.attributes.position, dir = fxKind === 'w_snow' ? -4 : 3;
       for(let i=0;i<a.count;i++){ let y = a.getY(i) + dir*dt; if(y < -8) y += 30; if(y > 22) y -= 30; a.setY(i, y); } a.needsUpdate = true; }
-  } else if(fxKind === 'w_space') worldFx.position.copy(camera.position);
+  } else if(fxKind === 'w_space' || fxKind.startsWith('cosmos')) worldFx.position.copy(camera.position);
   $('vigGold').classList.toggle('on', rainT > 0 && playing);
   const meter = $('fxMeter');
   meter.hidden = !(state === 'play' && (fireT > 0 || rainT > 0 || streak > 0));
@@ -2935,6 +3084,8 @@ function update(dt){
     else if(it.mover){ it.u = it.amp*Math.sin(time*it.sp + it.ph); placeItem(it); }
     else if(it.type === 'hammer'){ it.ang = it.amp*Math.sin(time*it.sp + it.ph); it.pivot.rotation.z = it.ang; }
     else if(it.type === 'gate'){ if(Math.abs(it.i - s) < 200) it.anims.forEach(f => f(time)); }
+    else if(it.type === 'gring'){ it.ring.rotation.z = time*1.5; it.halo.scale.setScalar(1 + 0.06*Math.sin(time*6)); }
+    else if(it.type === 'gem'){ it.mesh.rotation.y = it.base.h + time*2.5; it.mesh.position.y = it.base.y + it.hy + Math.sin(time*4 + it.i)*0.15; }
     else if(ABIL_TYPES.has(it.type)){ it.mesh.rotation.y = it.base.h + time*2.5; it.mesh.position.y = it.base.y + it.hy + Math.sin(time*4 + it.i)*0.15; }
     else if(it.type === 'geyser'){ it.active = ((time + it.ph) % it.per) < it.on; it.col.scale.y += ((it.active ? 1 : 0.1) - it.col.scale.y)*0.3; it.glow.visible = it.active; }
     else if(it.type === 'laser'){ it.active = ((time + it.ph) % it.per) < it.on; it.beams.forEach(b => { b.visible = it.active; }); it.dims.forEach(b => { b.visible = !it.active; }); }

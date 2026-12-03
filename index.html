@@ -336,12 +336,12 @@ img.swatch{background:none;box-shadow:none}
     <p data-i18n="tagline"></p>
     <div class="menu-grid">
       <button class="btn play-btn wide-btn" id="playBtn"></button>
-      <button class="btn" id="levelsBtn"><span>🗺️ </span><span data-i18n="play_levels"></span></button>
-      <button class="btn alt" id="boardBtn"><span>🏆 </span><span data-i18n="leaderboard"></span></button>
+      <button class="btn" id="levelsBtn" hidden><span>🗺️ </span><span data-i18n="play_levels"></span></button>
+      <button class="btn alt wide-btn" id="boardBtn"><span>🏆 </span><span data-i18n="leaderboard"></span></button>
       <button class="btn ghost" id="shopBtn" data-i18n="shop"></button>
       <button class="btn ghost" id="settingsBtn" data-i18n="settings"></button>
       <button class="btn gold wide-btn" id="wheelBtn"><span>🎡 </span><span data-i18n="wheel_btn"></span><span class="dot" id="wheelDot" hidden></span></button>
-      <button class="link-btn wide-btn" id="guideBtn" data-i18n="worlds_help"></button>
+      <button class="link-btn wide-btn" id="guideBtn" data-i18n="worlds_help" hidden></button>
     </div>
     <details class="how">
       <summary data-i18n="how_to_play"></summary>
@@ -575,12 +575,13 @@ const settings = Object.assign({theme:'day', sfx:true, vib:true, lang:''}, load(
 const SAVE_DEFAULTS = () => ({coins:0, gems:0, balls:['classic'], ball:'classic', upg:{magnet:0, shield:0, mult:0}, stars:{},
   runs:0, sinceInter:0, lastInter:0, freeDay:'', freeCount:0, freeGemDay:'', freeGemCount:0, noAds:false, starter:false, starterGranted:false,
   vip:false, gemDay:'', best:0, tx:[], trails:['none'], trail:'none', boosts:{}, unlockedLv:[], lastDaily:0, worldDone:false, lastSpin:0, adSpinDay:'',
-  worldsDone:[], lbBest:{}, vipLookUntil:0, vipLookAt:0, seenGuide:false, hearts:5, heartAt:0});
+  worldsDone:[], lbBest:{}, vipLookUntil:0, vipLookAt:0, seenGuide:false, hearts:5, heartAt:0, bestDist:0, maxZone:0, lbV2:false});
 const save = Object.assign(SAVE_DEFAULTS(), load(SAVE_KEY));
 function normalizeSave(){
   save.upg = Object.assign({magnet:0, shield:0, mult:0, rocket:0, star:0, djump:0, slow:0}, save.upg);
   save.worldsDone = save.worldsDone || []; save.lbBest = save.lbBest || {};
-  if(save.worldDone && !save.worldsDone.includes(0)) save.worldsDone.push(0); // finished the island world before v1.7
+  if(!save.lbV2){ save.lbBest = {}; save.lbV2 = true; } // v2.0: the leaderboard is distance again
+if(save.worldDone && !save.worldsDone.includes(0)) save.worldsDone.push(0); // finished the island world before v1.7
   if(save.worldsDone.includes(0) && !save.balls.includes('tropic')) save.balls.push('tropic');
   save.boosts = Object.assign({headstart:0, shield1:0, magnet1:0, double:0}, save.boosts);
   const LEGACY = {violet:'galaxy', night:'neon'}; // balls renamed in v1.2
@@ -714,6 +715,13 @@ const WORLDS = [
   {id:'space',   theme:'w_space',   speed:[25,30], icon:'🚀', ball:'cosmic'},
 ];
 const PER_WORLD = 15;
+/* v2.0: endless run; every 500 m a gate takes you to the next place */
+const ZONE_LEN = 500, ZONE_KEYS = [null, 'w_desert', 'w_snow', 'w_volcano', 'w_space'], ZONE_IDS = ['islands','desert','snow','volcano','space'];
+const ZONE_ICON = ['🏝️','🌵','❄️','🌋','🚀'];
+const zoneN = i => Math.max(0, Math.floor((i - 4)/ZONE_LEN)); // gates passed
+const zoneIdx = i => zoneN(i) % 5;
+const zoneKeyOf = z => ZONE_KEYS[z] || settings.theme;
+const PRIZE_AT = {dune:500, frost:1000, magma:1500, cosmic:2000, tropic:2500, comet:5000};
 const worldOf = n => Math.min(WORLDS.length - 1, Math.floor((Math.max(1, n) - 1)/PER_WORLD));
 const firstOf = w => w*PER_WORLD + 1;
 if(!THEMES[settings.theme] || settings.theme.startsWith('w_')) settings.theme = 'day';
@@ -1027,6 +1035,7 @@ function resetTrack(){
 function genTo(n){
   while(T.x.length <= n){
     const i = T.x.length;
+    if(mode === 'endless' && i > 4 && (i - 4) % ZONE_LEN === 0) addItem({type:'gate', i, u:0});
     if(secLeft <= 0) newSection(i);
     secLeft--;
     const ph = T.h[i-1];
@@ -1053,7 +1062,7 @@ function newSection(i){
     const q = rng();
     if(q < 0.14 + 0.12*d){ wl = 0; wr = 0; }
     else if(q < 0.32 + 0.1*d){ if(rng()<0.5) wl = 0; else wr = 0; }
-    else if(rng() < (mode === 'level' && worldOf(level) >= 1 ? 0.5 : 0.3)) tw = 3.0; // narrower roads from the desert on
+    else if(rng() < ((mode === 'level' ? worldOf(level) : zoneN(i)) >= 1 ? 0.5 : 0.3)) tw = 3.0; // narrower roads from the desert on
   }
   cur = {tw, wl, wr, start:i};
   const W = Math.min(tw, T.w[i-1]);
@@ -1061,11 +1070,16 @@ function newSection(i){
   let k = i + (secIdx === 1 ? 24 : 12);
   const end = Math.min(i + len - 6, finishS - 14);
   while(k < end){
+    if(mode === 'endless'){ // keep the road clear around a gate
+      const b = 4 + ZONE_LEN*Math.ceil((k - 16)/ZONE_LEN);
+      if(b > 4 && k > b - 34 && k < b + 16){ k = b + 16; continue; }
+    }
     let used, p = rng();
-    const wd = mode === 'level' ? worldOf(level) : 0;
+    const zc = zoneN(k), wd = mode === 'level' ? worldOf(level) : (zc >= 5 ? (zoneIdx(k) || 1 + Math.floor(rng()*4)) : zc);
+    const wmax = mode === 'endless' && zc >= 5 ? 4 : wd;
     if(secIdx > 2 && wd > 0 && p < 0.42){
-      // obstacles of this world (mostly) and of the worlds before it
-      used = worldPattern(rng() < 0.6 ? wd : 1 + Math.floor(rng()*wd), k, W, d);
+      // obstacles of this place (mostly) and of the places before it
+      used = worldPattern(rng() < 0.6 ? wd : 1 + Math.floor(rng()*wmax), k, W, d);
     }
     else if((p = rng()) < 0 || secIdx <= (mode === 'level' ? 1 : 2)) used = coinsLine(k, W);
     else if(p < 0.21) used = coinsLine(k, W);
@@ -1237,8 +1251,8 @@ function palm(){
   }
   return g;
 }
-function decoFor(x, z){
-  const k = curThemeKey;
+function decoFor(x, z, zk){
+  const k = zk || curThemeKey;
   if(k === 'w_desert' || k === 'w_snow' || k === 'w_volcano' || k === 'w_space'){
     const g = new THREE.Group(), r = rand(4,8);
     if(k === 'w_space'){
@@ -1286,6 +1300,8 @@ function island(x,z){
 let chunks = new Map(), nextChunk = 0, act = [];
 function buildChunk(c){
   const a = c*CH, b = a + CH; genTo(b + 2);
+  const zk = mode === 'endless' ? zoneKeyOf(zoneIdx(a + CH/2)) : curThemeKey, keepC = {};
+  if(zk !== curThemeKey && THEMES[zk]) ['wallA','wallB','wallTop','wallOut','side','under'].forEach((n,i) => { keepC[n] = C[n].clone(); C[n].set(THEMES[zk].wall[i]); });
   const group = new THREE.Group();
   const rp = [], ruv = [], cp = [], cc = [];
   const quad = (p1,p2,p3,p4,col) => { cp.push(...p1,...p2,...p3,...p1,...p3,...p4); for(let n=0;n<6;n++) cc.push(col.r,col.g,col.b); };
@@ -1327,9 +1343,10 @@ function buildChunk(c){
   cg.setAttribute('color', new THREE.Float32BufferAttribute(cc,3));
   cg.computeVertexNormals();
   group.add(new THREE.Mesh(rg, roadMat), new THREE.Mesh(cg, colMat));
+  for(const n in keepC) C[n].copy(keepC[n]);
   for(let n=0;n<3;n++){
     const k = a + Math.floor(Math.random()*CH), sd = Math.random()<0.5?-1:1, lat = sd*(T.w[k] + rand(13,40));
-    const p = P(k, lat, 0); group.add(decoFor(p[0], p[2]));
+    const p = P(k, lat, 0); group.add(decoFor(p[0], p[2], mode === 'endless' ? zoneKeyOf(zoneIdx(k)) : null));
   }
   const items = pending.get(c) || []; pending.delete(c);
   for(const it of items){
@@ -1339,7 +1356,87 @@ function buildChunk(c){
   scene.add(group);
   chunks.set(c, {group, geos:[rg,cg]});
 }
+const gL=(c,e,ei)=>new THREE.MeshLambertMaterial({color:c,emissive:e||0x000000,emissiveIntensity:ei||1});
+const gB=(c,o)=>new THREE.MeshBasicMaterial(Object.assign({color:c},o||{}));
+const gP=(c,s)=>new THREE.MeshPhongMaterial({color:c,shininess:s||80,specular:0xffffff});
+const gAdd=(g,geo,mat,x,y,z,rx,ry,rz)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x||0,y||0,z||0);m.rotation.set(rx||0,ry||0,rz||0);g.add(m);return m;};
+function gSign(g,label,sub,bg1,bg2,fg,w,h,y,frame){
+  const c=document.createElement('canvas');c.width=1024;c.height=Math.round(1024*h/w);const x=c.getContext('2d'),H=c.height;
+  const gr=x.createLinearGradient(0,0,0,H);gr.addColorStop(0,bg1);gr.addColorStop(1,bg2);x.fillStyle=gr;x.fillRect(0,0,1024,H);
+  x.fillStyle=fg;x.textAlign='center';x.direction=document.documentElement.dir==='rtl'?'rtl':'ltr';x.shadowColor='rgba(0,0,0,.4)';x.shadowBlur=8;
+  x.font='800 '+Math.round(H*0.42)+'px "Baloo Bhaijaan 2"';x.fillText(label,512,H*0.55);
+  x.font='700 '+Math.round(H*0.22)+'px "Baloo Bhaijaan 2"';x.fillText(sub,512,H*0.88);
+  const t=new THREE.CanvasTexture(c);
+  gAdd(g,new THREE.BoxGeometry(w+0.3,h+0.3,0.35),frame,0,y,0);
+  const pl=gAdd(g,new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t}),0,y,-0.19,0,Math.PI,0);
+  return pl;
+}
+const GATE_MK={
+ islands(W,label,sub,anims){const g=new THREE.Group(),bam=gL(0xc8913a),dark=gL(0x8a5a22),leaf=gL(0x2fae5a),flow=[gL(0xff4f7b),gL(0xffc531),gL(0xff7a1a)];
+  for(const sx of[-1,1]){const x=sx*(W+1);
+    for(let k=0;k<6;k++){gAdd(g,new THREE.CylinderGeometry(0.42,0.45,1.15,14),bam,x,0.6+k*1.15);gAdd(g,new THREE.TorusGeometry(0.44,0.08,6,16),dark,x,1.17+k*1.15,0,Math.PI/2);}
+    gAdd(g,new THREE.ConeGeometry(0.7,1.1,5),gL(0xb87a3a),x,7.5);
+    for(let a=0;a<7;a++){const l=gAdd(g,new THREE.ConeGeometry(0.45,3.2,4),leaf,x,7.6,0);l.scale.z=0.15;l.rotation.set(0,a*0.9,1.15);l.translateY(1.4);}
+    for(let f=0;f<5;f++) gAdd(g,new THREE.SphereGeometry(0.22,10,8),flow[f%3],x+sx*0.2*Math.cos(f*1.3),1+f*1.1,-0.45);
+  }
+  for(const y of[6.6,7.05]) gAdd(g,new THREE.CylinderGeometry(0.3,0.3,2*W+3,14),bam,0,y,0,0,0,Math.PI/2);
+  gSign(g,label,sub,'#fff3d6','#ffd59a','#7a3d10',2*W-0.6,1.9,4.9,dark);
+  for(const sx of[-1,1]) gAdd(g,new THREE.CylinderGeometry(0.04,0.04,1.3,6),dark,sx*(W-1),6,0);
+  return g;},
+ desert(W,label,sub,anims){const g=new THREE.Group(),sand=gL(0xe3b066),sd=gL(0xc98a4a),gold=gP(0xffc531,120),blue=gL(0x2f6ad1);
+  for(const sx of[-1,1]){const x=sx*(W+1.4);
+    const py=gAdd(g,new THREE.CylinderGeometry(1.1,1.6,7.4,4),sand,x,3.7,0,0,Math.PI/4);
+    for(let k=0;k<4;k++) gAdd(g,new THREE.BoxGeometry(2.6,0.18,2.6),sd,x,1.2+k*1.6);
+    gAdd(g,new THREE.BoxGeometry(1.3,0.5,1.3),gold,x,7.6);
+    const ob=gAdd(g,new THREE.CylinderGeometry(0.25,0.45,4.6,4),sd,x+sx*2.6,2.3,0,0,Math.PI/4);gAdd(g,new THREE.ConeGeometry(0.36,0.7,4),gold,x+sx*2.6,4.95,0,0,Math.PI/4);
+  }
+  gAdd(g,new THREE.BoxGeometry(2*W+5,1.1,1.6),sand,0,7.6);gAdd(g,new THREE.BoxGeometry(2*W+5.4,0.3,1.8),sd,0,8.25);
+  const sun=gAdd(g,new THREE.CylinderGeometry(1,1,0.4,32),gold,0,9.4,0,Math.PI/2);
+  for(const sx of[-1,1]) for(let k=0;k<3;k++){const wg=gAdd(g,new THREE.BoxGeometry(2.2-k*0.4,0.28,0.2),k%2?blue:gold,sx*(1.9+k*0.25),9.6-k*0.38);wg.rotation.z=sx*-0.12;}
+  gAdd(g,new THREE.SphereGeometry(0.4,12,10),gL(0x5ad1ff,0x2a8ab0,1),0,9.4,-0.25);
+  gSign(g,label,sub,'#2f6ad1','#16348a','#ffd75a',2*W-0.2,1.7,5.6,gold);
+  return g;},
+ snow(W,label,sub,anims){const g=new THREE.Group(),ice=new THREE.MeshPhongMaterial({color:0xbfeaff,shininess:160,specular:0xffffff,transparent:true,opacity:.88}),snow=gL(0xffffff,0x334455,0.3),icl=gP(0xe6f8ff,200);
+  const R=W+1.6,N=13;for(let k=0;k<N;k++){const a=Math.PI*k/(N-1);const bx=gAdd(g,new THREE.BoxGeometry(1.25,1.25,1.5),ice,Math.cos(a)*R,Math.sin(a)*R*1.25+1.2,0);bx.rotation.z=a;
+    if(k>1&&k<N-2) gAdd(g,new THREE.BoxGeometry(1.1,0.35,1.6),snow,Math.cos(a)*(R+0.72),Math.sin(a)*(R+0.72)*1.25+1.2,0,0,0,a-Math.PI/2);
+    if(k>2&&k<N-3) for(let q=0;q<2;q++) gAdd(g,new THREE.ConeGeometry(0.14,0.9+((k*7+q*3)%5)*0.15,8),icl,Math.cos(a)*(R-0.7)+(q-.5)*0.4,Math.sin(a)*(R-0.7)*1.25+1.2-0.5,0,Math.PI);}
+  for(const sx of[-1,1]){gAdd(g,new THREE.BoxGeometry(1.4,1.2,1.7),ice,sx*R,0.6,0);
+    const sm=new THREE.Group();g.add(sm);sm.position.set(sx*(R+2.4),0,0.5);
+    gAdd(sm,new THREE.SphereGeometry(0.9,16,12),snow,0,0.9);gAdd(sm,new THREE.SphereGeometry(0.65,16,12),snow,0,2.1);gAdd(sm,new THREE.SphereGeometry(0.45,16,12),snow,0,3);
+    gAdd(sm,new THREE.ConeGeometry(0.1,0.5,8),gL(0xff7a1a),0,3,-0.5,-Math.PI/2);gAdd(sm,new THREE.CylinderGeometry(0.35,0.4,0.5,14),gL(0x1a1a2a),0,3.5);}
+  for(const sx of[-1,1]) gAdd(g,new THREE.CylinderGeometry(0.03,0.03,1.6,6),gL(0x6a8fb8),sx*(W-1.2),7.4,0);
+  gSign(g,label,sub,'#eaf6ff','#9fd4f5','#12385e',2*W-1,1.6,5.8,gL(0x5aa8d8));
+  return g;},
+ volcano(W,label,sub,anims){const g=new THREE.Group(),rock=gL(0x2a1a16),rock2=gL(0x3a2620),lava=gB(0xff6a00),hot=gB(0xffc531),glow=gB(0xff8a1f,{transparent:true,opacity:.45,blending:THREE.AdditiveBlending,depthWrite:false});
+  const R=W+1.7,N=12;for(let k=0;k<N;k++){const a=Math.PI*k/(N-1);const r=gAdd(g,new THREE.DodecahedronGeometry(1.05+((k*5)%3)*0.15,0),k%2?rock:rock2,Math.cos(a)*R,Math.sin(a)*R*1.3+1,0);r.rotation.set(k,k*2,k*3);
+    if(k%2) gAdd(g,new THREE.BoxGeometry(0.18,0.9,0.1),lava,Math.cos(a)*R,Math.sin(a)*R*1.3+1,-1,0,0,a);}
+  for(const sx of[-1,1]){const x=sx*(R+0.2);gAdd(g,new THREE.DodecahedronGeometry(1.3,0),rock,x,0.7);
+    const br=new THREE.Group();g.add(br);br.position.set(sx*(R+2.6),0,0);
+    gAdd(br,new THREE.CylinderGeometry(0.25,0.45,3,8),rock2,0,1.5);gAdd(br,new THREE.CylinderGeometry(0.85,0.5,0.6,12),rock,0,3.2);
+    const f1=gAdd(br,new THREE.ConeGeometry(0.6,1.8,10),lava,0,4.3);const f2=gAdd(br,new THREE.ConeGeometry(0.35,1.2,10),hot,0,4.2);gAdd(br,new THREE.SphereGeometry(1.2,12,10),glow,0,4.2);
+    anims.push(t=>{f1.scale.y=1+Math.sin(t*9+sx)*0.15;f2.scale.y=1+Math.sin(t*12+sx)*0.2;});}
+  gAdd(g,new THREE.SphereGeometry(R*0.9,16,12),glow,0,R*1.3*0.55,0.2).scale.set(1,1.2,0.05);
+  gSign(g,label,sub,'#1a0a06','#3a1006','#ffb04a',2*W-1.2,1.6,4.6,gL(0x2a1a16,0xff4a00,0.25));
+  return g;},
+ space(W,label,sub,anims){const g=new THREE.Group(),neon=gB(0x7fe3ff),pink=gB(0xff5af0),metal=gP(0x5a4a9a,100),dark=gL(0x1a1040),glow=gB(0x7fe3ff,{transparent:true,opacity:.25,blending:THREE.AdditiveBlending,depthWrite:false});
+  const R=W+1.6;const yc=R*0.95;
+  gAdd(g,new THREE.TorusGeometry(R,0.55,16,64),metal,0,yc,0);gAdd(g,new THREE.TorusGeometry(R-0.45,0.12,8,64),neon,0,yc,-0.5);gAdd(g,new THREE.TorusGeometry(R+0.45,0.1,8,64),pink,0,yc,-0.5);
+  const r2=gAdd(g,new THREE.TorusGeometry(R+1.1,0.08,8,64),neon,0,yc,0);r2.scale.set(1,1,1);
+  const disc=gAdd(g,new THREE.CircleGeometry(R-0.5,48),glow,0,yc,0.1);
+  for(let k=0;k<8;k++){const a=k*Math.PI/4;gAdd(g,new THREE.BoxGeometry(0.5,0.9,0.9),k%2?pink:neon,Math.cos(a)*R,yc+Math.sin(a)*R,-0.3,0,0,a);}
+  anims.push(t=>{r2.rotation.z=t*0.8;r2.rotation.x=Math.sin(t)*0.3;disc.material.opacity=.18+Math.sin(t*4)*0.08;});
+  for(const sx of[-1,1]) gAdd(g,new THREE.BoxGeometry(1.2,yc-R+1.2,1.2),dark,sx*R*0.55,(yc-R+1.2)/2,0);
+  gSign(g,label,sub,'rgba(10,30,60,1)','rgba(30,10,70,1)','#7fe3ff',2*W-2.2,1.4,yc+R-1.9,neon);
+  return g;},
+};
+
+function gateMesh(it){
+  const z = zoneIdx(it.i), anims = [];
+  const g = GATE_MK[ZONE_IDS[z]](Math.max(2.6, T.w[it.i]), ZONE_ICON[z] + ' ' + t('zone_' + ZONE_IDS[z]), t('gate_sub', {n: fmt(it.i - 4)}), anims);
+  it.anims = anims; return g;
+}
 function makeItemMesh(it){
+  if(it.type === 'gate') return gateMesh(it);
   if(it.type === 'block'){ if(it.cactus) return cactusMesh(); const m = new THREE.Mesh(unitBox, it.mat); m.scale.set(it.hu*2, it.h, it.hs*2); return m; }
   if(ABIL_TYPES.has(it.type)) return abilityMesh(it.type);
   if(it.type === 'roller') return new THREE.Mesh(it.kind === 'snowball' ? new THREE.SphereGeometry(it.r, 20, 14) : new THREE.DodecahedronGeometry(it.r, 1), it.kind === 'snowball' ? WM.snow : WM.boulder);
@@ -1438,6 +1535,7 @@ function placeItem(it){
 function disposeChunk(c){
   const ch = chunks.get(c); if(!ch) return;
   scene.remove(ch.group); ch.geos.forEach(g=>g.dispose()); chunks.delete(c);
+  for(const it of act) if(it.chunk === c && it.type === 'gate') it.mesh.traverse(o => { if(o.geometry) o.geometry.dispose(); if(o.material){ if(o.material.map) o.material.map.dispose(); o.material.dispose(); } });
   act = act.filter(it => it.chunk !== c);
 }
 
@@ -1488,9 +1586,10 @@ function setWorldFx(key){
   }
 }
 function setMap(mat, tex){ if(mat.map) mat.map.dispose(); mat.map = tex; mat.needsUpdate = true; }
-let curThemeKey = null;
+let curThemeKey = null, zoneNow = 0; // zoneNow: the place of the current run (0 = islands)
 function activeThemeKey(){
   if(mode === 'level'){ const w = WORLDS[worldOf(level)]; if(w.theme) return w.theme; }
+  if(mode === 'endless') return zoneKeyOf(zoneNow);
   return settings.theme;
 }
 function applyTheme(){
@@ -1550,7 +1649,7 @@ function burst(pos, color=0xffe066, n=10, spd=4, up0=2, up1=6, life=0.55, sz=1, 
 const fxPos = new THREE.Vector3();
 function flash(){ const f = $('flash'); f.classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => f.classList.remove('on'))); }
 let toastTimer, msgTimer;
-function toast(){ const e=$('toast'); e.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>e.classList.remove('show'), 700); }
+function toast(txt){ const e=$('toast'); e.textContent = txt || t('boost'); e.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>e.classList.remove('show'), 700); }
 function note(text){ const e=$('msg'); e.textContent = text; e.classList.add('show'); clearTimeout(msgTimer); msgTimer=setTimeout(()=>e.classList.remove('show'), 2400); }
 
 /* ---------- vibration ---------- */
@@ -1849,15 +1948,23 @@ $('readyGo').onclick = () => { click(); begin(readyPick); };
 $('readyBack').onclick = () => { click(); mode === 'level' ? openLevels() : showScreen('menu'); };
 function goMenu(){
   clearInterval(offerTimer);
-  mode = 'endless'; level = 0; if(curThemeKey !== activeThemeKey()) applyTheme(); resetWorld(); state = 'menu';
+  mode = 'endless'; level = 0; state = 'menu'; zoneNow = 0; if(curThemeKey !== activeThemeKey()) applyTheme(); resetWorld(); GRAVITY = 28; updateMenu();
   $('speed').classList.remove('on'); showScreen('menu'); applyLang(); maybeDaily(); updateWheelUI();
 }
 /* main menu: play the next level */
 function highestUnlocked(){ let h = 1; for(let n=1;n<=LEVELS;n++) if(unlocked(n)) h = n; return h; }
-function maxWorld(){ return worldOf(highestUnlocked()); }
+function maxWorld(){ return Math.min(4, save.maxZone || 0); }
 function nextLevel(){ for(let n=1;n<=LEVELS;n++) if(unlocked(n) && !(save.stars[n] > 0)) return n; return Math.min(highestUnlocked(), LEVELS); }
 const totalStars = () => { let n = 0; for(let i=1;i<=LEVELS;i++) n += save.stars[i] || 0; return n; };
+function nextPrize(){ return Object.keys(PRIZE_AT).filter(b => !save.balls.includes(b)).sort((a, b) => PRIZE_AT[a] - PRIZE_AT[b])[0]; }
 function updateMenu(){
+  $('playBtn').textContent = t('play_run');
+  const np = nextPrize();
+  let line = t('best_dist', {n: fmt(save.bestDist || 0)});
+  if(np) line += ' · ' + t('next_prize', {b: t('b_' + np), n: fmt(PRIZE_AT[np])});
+  $('menuStars').textContent = line;
+}
+function updateMenuLevels(){
   const nl = nextLevel(), w = WORLDS[worldOf(nl)];
   $('playBtn').textContent = '▶ ' + t('play_next', {n: nl}) + ' ' + w.icon;
   let line = `★ ${totalStars()}/${LEVELS*3} · ${w.icon} ${t('world_' + w.id)}`;
@@ -1871,8 +1978,9 @@ function begin(use){
   if(!online){ $('offline').hidden = false; return; }
   Ads.preloadInter();
   heartUsed = false;
-  if(mode === 'level' && !isVip()){ useHeart(); heartUsed = true; }
+  if(!isVip()){ useHeart(); heartUsed = true; }
   initAudio(); clearInterval(offerTimer);
+  zoneNow = 0; gatesPassed = 0; speedStep = 0;
   if(curThemeKey !== activeThemeKey()) applyTheme();
   GRAVITY = (mode === 'level' && worldOf(level) === 4) ? 15 : 28; // low gravity in space
   resetWorld();
@@ -1891,6 +1999,26 @@ function begin(use){
   updateHud();
 }
 function startEndless(){ mode = 'endless'; level = 0; prepare(); }
+function startRun(){
+  regenHearts();
+  if(!isVip() && save.hearts <= 0){ openHearts(() => startRun()); return; }
+  mode = 'endless'; level = 0; prepare();
+}
+/* passing a gate: new place, +50 coins, a prize ball the first time */
+let gatesPassed = 0, speedStep = 0;
+function passGate(n){
+  gatesPassed = n;
+  const z = n % 5, dist = n*ZONE_LEN;
+  zoneNow = z; flash(); applyTheme(); GRAVITY = z === 4 ? 15 : 28;
+  runCoins += 50;
+  let sub = t('gate_bonus');
+  const prize = Object.keys(PRIZE_AT).find(b => PRIZE_AT[b] === dist && !save.balls.includes(b));
+  if(prize){ save.balls.push(prize); sub += ' · 🎁 ' + t('b_' + prize); }
+  if(n < 5 && n > (save.maxZone || 0)) save.maxZone = n;
+  persist();
+  showBanner('fire', ZONE_ICON[z] + ' ' + t('zone_' + ZONE_IDS[z]), t('gate_sub', {n: fmt(dist)}) + ' · ' + sub);
+  tone(520, 1040, 0.35, 'triangle', 0.1); tone(780, 1560, 0.3, 'sine', 0.08, 0.12); haptic('boost');
+}
 /* hearts: 5, one is used for every level you lose, one comes back every 20 minutes; VIP has unlimited */
 const MAX_HEARTS = 5, HEART_MS = 20*60*1000, REFILL_GEMS = 10;
 function regenHearts(){
@@ -1960,6 +2088,7 @@ const unlocked = n => {
   if(n === firstOf(w) && !gateOk(w)) return false;
   return (save.stars[n-1] || 0) > 0 || save.unlockedLv.includes(n);
 };
+save.maxZone = Math.max(save.maxZone || 0, worldOf(highestUnlocked())); // progress from the levels before v2.0
 /* boost picker: shown before a run when the player owns boosts that fit this mode */
 function usableBoosts(){ return Object.keys(BOOSTS).filter(k => save.boosts[k] > 0 && !(BOOSTS[k].endless && mode !== 'endless')); }
 function prepare(){
@@ -2032,8 +2161,10 @@ async function finishRun(reason){
   let win = null;
   if(reason === 'win'){ win = recordLevel(); if(heartUsed){ heartUsed = false; addHearts(1); } }
   if(mode === 'endless'){
-    const score = Math.floor(s - 4) + runCoins*10;
-    save.newBest = score > save.best; if(save.newBest) save.best = score;
+    const dist = Math.floor(s - 4);
+    save.newBest = dist > (save.bestDist || 0); if(save.newBest) save.bestDist = dist;
+    save.best = Math.max(save.best, dist + runCoins*10);
+    if(dist > 0) LB.submit(dist);
   }
   persist();
   // results first; the ad (if one is already loaded) opens on top of them and closes back to them
@@ -2062,9 +2193,10 @@ function showOver(reason){
     $('oScore').textContent = Math.floor(clamp((s-4)/(finishS-4),0,1)*100) + '%'; $('oScoreLbl').textContent = t('progress');
     $('bestLine').hidden = true;
   } else {
-    $('oScore').textContent = fmt(Math.floor(s - 4) + runCoins*10); $('oScoreLbl').textContent = t('score');
-    $('bestLine').hidden = false;
-    $('bestLine').textContent = save.newBest ? t('new_record') : `${t('best')}: ${fmt(save.best)}`;
+    $('oScore').textContent = t('meters_n', {n: fmt(save.bestDist || 0)}); $('oScoreLbl').textContent = t('best');
+    const np = nextPrize();
+    $('bestLine').hidden = !save.newBest && !np;
+    $('bestLine').textContent = save.newBest ? t('new_record') : np ? t('next_prize', {b: t('b_' + np), n: fmt(PRIZE_AT[np])}) : '';
   }
   $('oEarned').textContent = t('earned', {n: fmt(lastEarned)});
   setDoubleBtn('doubleBtn');
@@ -2191,7 +2323,7 @@ function renderShop(){
       } else if(b.vip){
         const v = el('button','btn small gold', t('vip_only')); v.onclick = () => { click(); shopTab = 'vip'; renderShop(); }; row.append(v);
       } else if(b.prize){
-        row.append(el('small', null, '🏆 ' + (b.prize === 'stars' ? t('prize_stars') : t('prize_world', {w: t('world_' + b.prize)}))));
+        row.append(el('small', null, '🏆 ' + (PRIZE_AT[id] ? t('prize_dist', {n: fmt(PRIZE_AT[id])}) : t('prize_stars'))));
       } else {
         row.append(priceBtn('coins', b.coins, () => buyBall(id, 'coins')));
         if(b.gems) row.append(priceBtn('gems', b.gems, () => buyBall(id, 'gems')));
@@ -2230,7 +2362,7 @@ function renderShop(){
       const val = !locked && lvl < max ? `${up.val(lvl)}${arrow}${up.val(lvl+1)}` : up.val(lvl);
       info.append(el('b', null, `${t('upg_'+id)} · ${t('lvl', {n: lvl})}`));
       // new powers are tied to the level where their world starts
-      if(up.world != null){ const tag = el('span', 'tier ' + (locked ? '' : 'special'), (locked ? '🔒 ' : '') + t('from_level', {n: firstOf(up.world)})); tag.style.alignSelf = 'flex-start'; info.append(tag); }
+      if(up.world != null){ const tag = el('span', 'tier ' + (locked ? '' : 'special'), (locked ? '🔒 ' : '') + t('from_dist', {n: fmt(up.world*ZONE_LEN)})); tag.style.alignSelf = 'flex-start'; info.append(tag); }
       info.append(el('small', null, t('upg_'+id+'_d', {n: val})), el('small', 'perk', '+ ' + t('upg_'+id+'_x')));
       const pips = el('div','pips'); for(let i=0;i<max;i++) pips.append(el('i', i < lvl ? 'on' : ''));
       info.append(pips);
@@ -2242,7 +2374,6 @@ function renderShop(){
     }
     body.append(el('div','section-title', t('sec_boosts')));
     for(const [id, bo] of Object.entries(BOOSTS)){
-      if(bo.endless) continue;
       const it = el('div','item row'), info = el('div','grow');
       info.append(el('b', null, t('bo_'+id)), el('small', null, t('bo_'+id+'_d')), el('small','perk', t('owned_n', {n: save.boosts[id]})));
       const row = el('div','price-row');
@@ -2388,7 +2519,7 @@ $('vibSw').onclick = () => { initAudio(); settings.vib = !settings.vib; saveSett
 
 /* buttons */
 $('levelsBtn').onclick = () => { initAudio(); click(); openLevels(); if(!save.seenGuide) openGuide('levels'); };
-$('playBtn').onclick = () => { initAudio(); click(); startLevel(nextLevel()); };
+$('playBtn').onclick = () => { initAudio(); click(); startRun(); };
 $('boardBtn').onclick = () => { initAudio(); click(); openBoard(); };
 $('boardBack').onclick = () => { click(); showScreen('menu'); };
 document.querySelectorAll('#boardTabs button').forEach(b => b.onclick = () => { click(); openBoard(b.dataset.p); });
@@ -2403,7 +2534,7 @@ $('shopBack').onclick = () => { click(); showScreen('menu'); };
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { click(); shopTab = b.dataset.tab; renderShop(); });
 $('contBtn').onclick = acceptContinue;
 $('noThanks').onclick = () => { if(state === 'offer' && !offerBusy){ offerBusy = true; clearInterval(offerTimer); finishRun(endReason); } };
-$('againBtn').onclick = () => { click(); mode === 'level' ? startLevel(level) : startEndless(); };
+$('againBtn').onclick = () => { click(); startRun(); };
 $('menuBtn').onclick = () => { click(); goMenu(); };
 $('doubleBtn').onclick = () => doDouble('doubleBtn', 'oEarned');
 $('doubleBtn2').onclick = () => doDouble('doubleBtn2', 'winEarned');
@@ -2435,7 +2566,7 @@ window.addEventListener('keydown', e => {
   keys[e.code] = true;
   if(state === 'play' && (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW')){ e.preventDefault(); jump(); }
   else if((e.code === 'Space' || e.code === 'Enter') && e.target === document.body){
-    if(!$('menu').hidden){ e.preventDefault(); startLevel(nextLevel()); }
+    if(!$('menu').hidden){ e.preventDefault(); startRun(); }
     else if(!$('over').hidden){ e.preventDefault(); $('againBtn').click(); }
   }
   if(e.code === 'KeyP'){ state === 'paused' ? setPaused(false) : setPaused(true); }
@@ -2458,7 +2589,10 @@ function update(dt){
   time += dt;
   if(state === 'play'){
     runTime += dt;
-    const base = mode === 'level' ? Math.min(levelSpeed + (s-4)*0.002, 32) : Math.min(13 + (s-4)*0.0055, 31);
+    const st = Math.min(16, Math.floor((s-4)/300));
+    if(mode === 'endless' && st > speedStep){ speedStep = st; toast(t('faster')); tone(600, 1200, 0.2, 'triangle', 0.07); }
+    if(mode === 'endless' && zoneN(s) > gatesPassed) passGate(zoneN(s));
+    const base = mode === 'level' ? Math.min(levelSpeed + (s-4)*0.002, 32) : 14 + st;
     rocketT = Math.max(0, rocketT - dt); starT = Math.max(0, starT - dt); djumpT = Math.max(0, djumpT - dt);
     boostT = Math.max(0, boostT - dt); magnetT = Math.max(0, magnetT - dt); invuln = Math.max(0, invuln - dt);
     const want = base * (boostT > 0 ? 1.5 : 1);
@@ -2741,6 +2875,7 @@ function update(dt){
     else if(it.type === 'magnet'){ it.mesh.rotation.y = it.base.h + time*2.5; it.mesh.position.y = it.base.y + it.hy + Math.sin(time*4 + it.i)*0.15; }
     else if(it.mover){ it.u = it.amp*Math.sin(time*it.sp + it.ph); placeItem(it); }
     else if(it.type === 'hammer'){ it.ang = it.amp*Math.sin(time*it.sp + it.ph); it.pivot.rotation.z = it.ang; }
+    else if(it.type === 'gate'){ if(Math.abs(it.i - s) < 200) it.anims.forEach(f => f(time)); }
     else if(ABIL_TYPES.has(it.type)){ it.mesh.rotation.y = it.base.h + time*2.5; it.mesh.position.y = it.base.y + it.hy + Math.sin(time*4 + it.i)*0.15; }
     else if(it.type === 'geyser'){ it.active = ((time + it.ph) % it.per) < it.on; it.col.scale.y += ((it.active ? 1 : 0.1) - it.col.scale.y)*0.3; it.glow.visible = it.active; }
     else if(it.type === 'laser'){ it.active = ((time + it.ph) % it.per) < it.on; it.beams.forEach(b => { b.visible = it.active; }); it.dims.forEach(b => { b.visible = !it.active; }); }
@@ -2939,7 +3074,13 @@ const LB = {
     const d = new Date(), y = d.getUTCFullYear(), m = String(d.getUTCMonth() + 1).padStart(2,'0'), dd = String(d.getUTCDate()).padStart(2,'0');
     return {day:`lb_d${y}${m}${dd}`, month:`lb_m${y}${m}`, all:'lb_all'};
   },
-  // stars earned today / this month, and all stars; written only when the player earns new stars
+  // best distance today / this month / ever; written only when a record is beaten
+  submit(dist){
+    const cols = this.cols(); let ch = false;
+    for(const k of Object.keys(save.lbBest)) if(!Object.values(cols).includes(k)) delete save.lbBest[k];
+    for(const col of Object.values(cols)) if(dist > (save.lbBest[col] || 0)){ save.lbBest[col] = dist; ch = true; }
+    if(ch){ persist(); this.push(); }
+  },
   addStars(gain){
     const cols = this.cols();
     for(const k of Object.keys(save.lbBest)) if(!Object.values(cols).includes(k)) delete save.lbBest[k];
@@ -2953,7 +3094,7 @@ const LB = {
     const name = (player.displayName || 'Player').split(' ')[0].slice(0, 20);
     for(const col of Object.values(this.cols())){
       const score = save.lbBest[col] || 0; if(score <= 0) continue;
-      try { await FS.setDocument({reference: `${col}/${player.uid}`, data: {name, score, at: Date.now()}}); delete this.cache[col]; } catch(e){}
+      try { await FS.setDocument({reference: `${col}/${player.uid}`, data: {name, score, dist: score, at: Date.now()}}); delete this.cache[col]; } catch(e){}
     }
   },
   async load(col){
@@ -2971,12 +3112,10 @@ async function openBoard(p){
   document.querySelectorAll('#boardTabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.p === boardPeriod)));
   showScreen('board');
   const list = $('boardList'), col = LB.cols()[boardPeriod];
-  $('boardMine').textContent = `${t('lb_you')}: ★ ${fmt(boardPeriod === 'all' ? totalStars() : (save.lbBest[col] || 0))}`;
+  $('boardMine').textContent = `${t('lb_you')}: ${t('meters_n', {n: fmt(save.lbBest[col] || (boardPeriod === 'all' ? save.bestDist || 0 : 0))})}`;
   const msg = text => { list.textContent = ''; list.append(el('li', 'empty', text)); };
   if(!FS || !player){ msg(t('lb_app_only')); return; }
   msg(t('lb_loading'));
-  const all = LB.cols().all;
-  if((save.lbBest[all] || 0) !== totalStars()){ save.lbBest[all] = totalStars(); persist(); await LB.push(); } // stars from before the star leaderboard
   try {
     const rows = await LB.load(col);
     if(boardPeriod !== p && p) return;
@@ -2985,7 +3124,7 @@ async function openBoard(p){
     rows.forEach((r, i) => {
       const li = el('li', r.id === player.uid ? 'me' : '');
       const medal = ['🥇','🥈','🥉'][i] || String(i + 1);
-      li.append(el('span', 'rk', medal), el('span', 'nm', r.id === player.uid ? `${r.name} (${t('lb_you')})` : (r.name || '—')), el('span', 'sc', '★ ' + fmt(r.score || 0)));
+      li.append(el('span', 'rk', medal), el('span', 'nm', r.id === player.uid ? `${r.name} (${t('lb_you')})` : (r.name || '—')), el('span', 'sc', t('meters_n', {n: fmt(r.score || 0)})));
       list.append(li);
     });
   } catch(e){ msg(t('lb_error')); }
